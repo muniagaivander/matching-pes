@@ -64,15 +64,13 @@ function render(){
  const groups=Object.groupBy(list,a=>a[1]),stats=types.map(t=>sum(data,list,t))
  const total=stats.reduce((a,b)=>a.map((x,i)=>x+b[i]),[0,0,0])
  $('cards').innerHTML=[total,...stats].map(([n,m,u],i)=>'<article class="'+(i?'':'hero')+'"><b>'+(types[i-1]||'Semua pekerjaan')+'</b><strong>'+pct([n,m])+'</strong>'+n+' / '+m+(i?' Sub SLS':' tugas Sub SLS')+' selesai <progress value="'+n+'" max="'+(m||1)+'"></progress><br><small>'+(i?u.toLocaleString('id-ID')+' unit target':Object.keys(groups).length+' operator Â· '+list.length+' Sub SLS')+'</small></article>').join('')
- const operatorRows=Object.entries(groups).map(([name,g])=>{
- const units=types.map(t=>g.reduce(([done,target],a)=>{
- const r=data[t][a[0]]
- return r?[done+r[3]+r[4]+r[5],target+r[2]]:[done,target]
- },[0,0]))
- const totalUnits=units.reduce(([n,m],[x,y])=>[n+x,m+y],[0,0])
- return [name,...units.map(ratio),ratio(totalUnits),totalUnits[1]-totalUnits[0]]
+ matchingTable('summaryTable','Operator',groups,list,'Total operator',(first,label,rows,total)=>{
+  first.textContent=label
+  const hint=document.createElement('small')
+  const [target,match,maybe,only]=total
+  hint.textContent='Sisa '+(target-match-maybe-only).toLocaleString('id-ID')+' dari '+target.toLocaleString('id-ID')
+  first.append(hint)
  })
- table('summaryTable',['Operator',...types,'Total muatan','Sisa muatan'],operatorRows.sort((a,b)=>b[5]-a[5]))
  const t=$('kind').value,rows=[]
  for(const a of list){
  const r=data[t][a[0]],s=!r?'Tidak dilaporkan':!r[0]?'Tanpa target':r[1]?'Selesai':'Belum selesai'
@@ -185,11 +183,21 @@ function regionTable(list){
   b.onclick=()=>{trail=trail.slice(0,i);regionTable(list)}
   nav.append(b)
  })
+ matchingTable('geo',levels[depth],groups,subset,'Total wilayah',(first,code,rows)=>{
+   const label=name(rows[0],depth)
+   const el=document.createElement(depth<3?'button':'span')
+   el.textContent=label+(depth<3?' ›':'')
+   if(depth<3)el.onclick=()=>{trail.push({code,label});regionTable(list)}
+   const hint=document.createElement('small');hint.textContent=code
+   first.append(el,hint)
+ })
+}
+function matchingTable(container,title,groups,subset,totalLabel,drawLabel){
  const table=document.createElement('table'),head=table.createTHead(),top=head.insertRow(),bottom=head.insertRow()
  function header(row,label,span=1){
   const h=document.createElement('th');h.colSpan=span;h.textContent=label;row.append(h);return h
  }
- header(top,levels[depth]).rowSpan=2
+ header(top,title).rowSpan=2
  for(const group of ['Total Muatan',...types]){
   header(top,group,3)
   for(const label of ['Match','Mungkin Match','Tidak Match'])header(bottom,label)
@@ -197,19 +205,13 @@ function regionTable(list){
  const body=table.createTBody()
  function add(rows,code){
   const tr=body.insertRow(),first=tr.insertCell()
-  if(code){
-   const label=name(rows[0],depth)
-   const el=document.createElement(depth<3?'button':'span')
-   el.textContent=label+(depth<3?' ›':'')
-   if(depth<3)el.onclick=()=>{trail.push({code,label});regionTable(list)}
-   const hint=document.createElement('small');hint.textContent=code
-   first.append(el,hint)
-  }else first.textContent='Total wilayah'
   const counts=types.map(t=>rows.reduce((acc,[id])=>{
    const r=data[t][id]
    return r?acc.map((n,i)=>n+r[[2,3,4,5][i]]):acc
   },[0,0,0,0]))
   const total=counts.reduce((a,b)=>a.map((x,i)=>x+b[i]))
+  if(code===undefined)first.textContent=totalLabel
+  else drawLabel(first,code,rows,total)
   for(const [target,...values] of [total,...counts])for(const n of values){
    const cell=tr.insertCell(),sub=document.createElement('span')
    cell.textContent=target?n.toLocaleString('id-ID'):'–'
@@ -219,5 +221,5 @@ function regionTable(list){
  }
  for(const code of Object.keys(groups).sort())add(groups[code],code)
  add(subset)
- $('geo').replaceChildren(table);$('geo').scrollTo(0,0)
+ $(container).replaceChildren(table);$(container).scrollTo(0,0)
 }
