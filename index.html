@@ -18,7 +18,30 @@
 #trail button{padding:6px 9px;background:#edf6f6}
 #trail button:disabled{background:#153e56;color:white;cursor:default}
 :is(#geo,#summaryTable) button:hover{text-decoration:underline}
-.download{padding:8px 13px;font-size:14px}.download:disabled{opacity:.45;cursor:default}</style>
+.download{padding:8px 13px;font-size:14px}.download:disabled{opacity:.45;cursor:default}
+main:has(#panel:not([hidden])){width:min(96%,1620px);margin:22px auto}
+#panel:not([hidden]){display:grid;grid-template-columns:165px minmax(0,1fr);gap:20px}
+nav{position:sticky;top:18px;align-self:start;background:#102e45;padding:18px 10px;border-radius:16px;display:grid;gap:6px}
+nav small{color:#b8d7dc;padding:3px 13px 12px}
+nav button{background:transparent;text-align:left;color:#e5f1f4}
+nav button:hover{background:#21475d}
+nav [aria-current]{background:#087567;box-shadow:inset 4px 0 #74e0c5}
+#timeline,#restore,#closeHistory{color:#12565e;background:#e2efee}
+.content{min-width:0}
+.content section{padding:17px}
+#cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+#cards article{min-width:0;padding:14px;font-size:14px}
+#cards strong{font-size:27px}
+dialog{width:min(900px,94vw);border:none;border-radius:16px;color:inherit;padding:22px}
+dialog::backdrop{background:#102e4599}
+@media(max-width:1100px){
+ #panel:not([hidden]){grid-template-columns:minmax(0,1fr);gap:12px}
+ nav{display:flex;position:static;padding:5px;border-radius:12px}
+ nav small{display:none}
+ nav button{flex:1;text-align:center;padding:10px 3px}
+}
+@media(max-width:800px){#cards{grid-template-columns:repeat(2,minmax(0,1fr))}.filters>*{flex:1 1 200px;min-width:0}header{font-size:13px;gap:6px}#cards article{padding:10px}#cards small{letter-spacing:0}}
+</style>
 <header>◈ <b>Matching PES &nbsp; / &nbsp; SE2026</b> Kaltim <button hidden id=logout>Keluar</button></header>
 <main>
 <form id=login><small>KALIMANTAN TIMUR · 64</small><h1>Masuk sebagai admin</h1>
@@ -26,12 +49,18 @@ Username<input id=user required autocomplete=username>Kata sandi<input id=pass t
 
 <button>Masuk</button><div id=err></div><p>Gunakan akun admin Matching PES. Data diproses di perangkat ini.</p></form>
 <div id=panel hidden>
-<div class=row><h1>Progres clerical</h1><select id=day aria-label="Tanggal laporan"></select><button id=restore>Pulihkan cadangan</button><input hidden type=file accept=".pes" id=archive><button id=backup>Unduh cadangan</button></div>
+<nav aria-label="Tabel matching">
+<small>MONITORING</small>
+<button data-view="geo" aria-current="page">Wilayah</button>
+<button data-view="summaryTable">Operator</button>
+<button data-view="detail">Sub SLS</button>
+</nav><div class=content>
+<div class=row><h1>Progres clerical</h1><select id=day aria-label="Tanggal laporan"></select><button id=timeline>Riwayat</button><button id=restore>Pulihkan cadangan</button><input hidden type=file accept=".pes" id=archive><button id=backup>Unduh cadangan</button></div>
 <section><details><summary>＋ Impor laporan harian</summary><div class=row><input id=date type=date><input id=files type=file multiple accept=".xlsx"><button id=save>Simpan laporan</button></div>Pilih tiga file Excel sekaligus. Sertakan file pembagian beban jika alokasi berubah. Tanpa file alokasi, digunakan alokasi tanggal yang sedang dibuka.</details></section>
-<div class=row id=cards></div>
-<section><div class=row><h2>Hasil matching per wilayah</h2><button id="export-geo" data-title="Wilayah" class="download">Unduh Excel</button><select id=area><option value="">Semua kabupaten/kota</option></select><input id=q placeholder="Cari operator"></div><div id=trail class=row></div><div class=scroll id=geo></div><p style="margin:14px 0 0">Pilih nama wilayah untuk melihat rincian. Persentase dihitung dari target PES tiap kelompok. Tidak Match berarti hanya ada di PES. Total persentase bisa kurang dari 100% jika masih ada muatan menunggu.</p></section>
-<section><div class=row><h2>Progres muatan per operator</h2><button id="export-summaryTable" data-title="Operator" class="download">Unduh Excel</button></div><p>Persentase memakai target PES tiap kelompok. Tidak Match berarti hanya ada di PES. Sisa menunjukkan muatan yang belum diklasifikasikan.</p><div class=scroll id=summaryTable></div></section>
-<section><div class=row><h2>Rincian Sub SLS</h2><button id="export-detail" data-title="Sub-SLS" class="download">Unduh Excel</button><select id=kind><option>Usaha</option><option>Keluarga</option><option>Individu</option></select><select id=status><option>Semua status</option><option>Belum selesai</option><option>Selesai</option><option>Tanpa target</option><option>Tidak dilaporkan</option></select></div><p id=note></p><div class=scroll id=detail></div></section>
-<section><div class=row><h2>Riwayat seluruh wilayah</h2><button id="export-historyTable" data-title="Riwayat" class="download">Unduh Excel</button></div><div class=scroll id=historyTable></div></section>
-<footer>6400matching@bps.go.id · Riwayat tersimpan di browser ini. Unduh cadangan setelah impor.</footer></div></main>
-<script src="excel.js?v=2"></script><script src="dashboard.js?v=7"></script></html>
+<div class="row filters"><select id=area><option value="">Semua kabupaten/kota</option></select><input id=q placeholder="Cari operator"></div><div class=row id=cards></div>
+<section id="view-geo"><div class=row><h2>Hasil matching per wilayah</h2><button id="export-geo" data-title="Wilayah" class="download">Unduh Excel</button></div><div id=trail class=row></div><div class=scroll id=geo></div><p style="margin:14px 0 0">Pilih nama wilayah untuk melihat rincian. Persentase dihitung dari target PES tiap kelompok. Tidak Match berarti hanya ada di PES. Total persentase bisa kurang dari 100% jika masih ada muatan menunggu.</p></section>
+<section id="view-summaryTable" hidden><div class=row><h2>Progres muatan per operator</h2><button id="export-summaryTable" data-title="Operator" class="download">Unduh Excel</button></div><p>Persentase memakai target PES tiap kelompok. Tidak Match berarti hanya ada di PES. Sisa menunjukkan muatan yang belum diklasifikasikan.</p><div class=scroll id=summaryTable></div></section>
+<section id="view-detail" hidden><div class=row><h2>Rincian Sub SLS</h2><button id="export-detail" data-title="Sub-SLS" class="download">Unduh Excel</button><select id=kind><option>Usaha</option><option>Keluarga</option><option>Individu</option></select><select id=status><option>Semua status</option><option>Belum selesai</option><option>Selesai</option><option>Tanpa target</option><option>Tidak dilaporkan</option></select></div><p id=note></p><div class=scroll id=detail></div></section>
+<dialog id=historyDialog aria-label="Riwayat seluruh wilayah"><div class=row><h2>Riwayat seluruh wilayah</h2><button id="export-historyTable" data-title="Riwayat" class="download">Unduh Excel</button><button id=closeHistory>Tutup</button></div><div class=scroll id=historyTable></div></dialog>
+<footer>6400matching@bps.go.id · Riwayat tersimpan di browser ini. Unduh cadangan setelah impor.</footer></div></div></main>
+<script src="excel.js?v=2"></script><script src="dashboard.js?v=8"></script></html>

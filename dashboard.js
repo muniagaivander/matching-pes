@@ -250,3 +250,15 @@ function matchingTable(container,title,groups,subset,totalLabel,drawLabel){
  bindExcel(container,exported,percents,isGeo?[title,...trail.map(x=>x.label)].join('-'):'')
  $(container).replaceChildren(table);$(container).scrollTo(0,0)
 }
+
+const views=document.querySelectorAll('nav [data-view]')
+for(const button of views)button.onclick=()=>{
+ for(const item of views){
+  const active=item===button
+  $('view-'+item.dataset.view).hidden=!active
+  if(active)item.setAttribute('aria-current','page')
+  else item.removeAttribute('aria-current')
+ }
+}
+$('timeline').onclick=()=>$('historyDialog').showModal()
+$('closeHistory').onclick=()=>$('historyDialog').close()
