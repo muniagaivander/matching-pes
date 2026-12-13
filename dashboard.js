@@ -46,7 +46,9 @@ async function refresh(selected){
 }
 async function change(){
  data=await readDay($('day').value)
- options('area',[...new Set(data.a.map(a=>a[2]))].sort());$('area').add(new Option('Semua kabupaten/kota',''),0);$('area').value=''
+ const areas=new Map(data.a.map(a=>[a[0].slice(0,4),a[2]]))
+ $('area').replaceChildren(new Option('Semua kabupaten/kota',''),
+  ...Array.from(areas.keys()).sort().map(code=>new Option(code+' - '+areas.get(code),code)))
  render()
 }
 $('day').onchange=change
@@ -66,7 +68,7 @@ function table(id,headers,rows){
  $(id).replaceChildren(t)
 }
 function render(){
- const list=data.a.filter(a=>(!$('area').value||a[2]===$('area').value)&&a[1].toLowerCase().includes($('q').value.toLowerCase()))
+ const list=data.a.filter(a=>(!$('area').value||a[0].startsWith($('area').value))&&a[1].toLowerCase().includes($('q').value.toLowerCase()))
  trail=[];regionTable(list)
  const groups=Object.groupBy(list,a=>a[1]),stats=types.map(t=>sum(data,list,t))
  const total=stats.reduce((a,b)=>a.map((x,i)=>x+b[i]),[0,0,0])
