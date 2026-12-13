@@ -20,11 +20,11 @@
 :is(#geo,#summaryTable) button:hover{text-decoration:underline}
 .download{padding:8px 13px;font-size:14px}.download:disabled{opacity:.45;cursor:default}
 main:has(#panel:not([hidden])){width:min(96%,1620px);margin:22px auto}
-nav{display:grid;grid-template-columns:minmax(0,1fr);gap:2px;padding:5px;margin-bottom:16px;background:#102e45;border-radius:14px}
-nav button{display:flex;align-items:center;justify-content:space-between;background:transparent;text-align:left;color:#e5f1f4;padding:7px 15px;line-height:1.4}
+nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:5px;margin-bottom:16px;background:#102e45;border-radius:14px}
+nav button{background:transparent;text-align:center;color:#e5f1f4;padding:11px 2px;line-height:1.4;white-space:nowrap}
 nav button:hover{background:#21475d}
-nav [aria-current]{background:#087567;box-shadow:inset 4px 0 #74e0c5}
-nav [aria-current]::after{content:"Aktif";font-size:12px;font-weight:500;color:white}
+nav [aria-current]{color:white;background:#087567;box-shadow:inset 0 -3px #74e0c5}
+@media(max-width:380px){nav button{font-size:13px}}
 .content{min-width:0}
 .content section{padding:17px}
 #cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
