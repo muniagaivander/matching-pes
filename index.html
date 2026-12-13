@@ -14,8 +14,8 @@ Berkas akses admin (.pes)<input id=keyfile type=file accept=".pes" required>
 <div class=row><h1>Progres clerical</h1><select id=day aria-label="Tanggal laporan"></select><button id=backup>Unduh cadangan</button></div>
 <section><details><summary>＋ Impor laporan harian</summary><div class=row><input id=date type=date><input id=files type=file multiple accept=".xlsx"><button id=save>Simpan laporan</button></div>Pilih tiga file Excel sekaligus. Sertakan file pembagian beban jika alokasi berubah. Tanpa file alokasi, digunakan alokasi tanggal yang sedang dibuka.</details></section>
 <div class=row id=cards></div>
-<section><div class=row><h2>Progres operator</h2><select id=area><option value="">Semua kabupaten/kota</option></select><input id=q placeholder="Cari operator"></div><div class=scroll id=summaryTable></div></section>
+<section><div class=row><h2>Progres muatan per operator</h2><select id=area><option value="">Semua kabupaten/kota</option></select><input id=q placeholder="Cari operator"></div><p>Muatan terklasifikasi / target matching · Match + Mungkin Match + Hanya ada di PES. Hanya ada di SE tidak masuk target PES. Angka 100% belum tentu berarti review Sub SLS selesai.</p><div class=scroll id=summaryTable></div></section>
 <section><div class=row><h2>Rincian Sub SLS</h2><select id=kind><option>Usaha</option><option>Keluarga</option><option>Individu</option></select><select id=status><option>Semua status</option><option>Belum selesai</option><option>Selesai</option><option>Tanpa target</option><option>Tidak dilaporkan</option></select></div><p id=note></p><div class=scroll id=detail></div></section>
 <section><h2>Riwayat seluruh wilayah</h2><div class=scroll id=historyTable></div></section>
 <footer>6400matching@bps.go.id · Riwayat tersimpan di browser ini. Unduh cadangan setelah impor.</footer></div></main>
-<script src="dashboard.js"></script></html>
+<script src="dashboard.js?v=2"></script></html>

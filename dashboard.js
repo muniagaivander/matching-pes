@@ -57,17 +57,23 @@ function render(){
  const list=data.a.filter(a=>(!$('area').value||a[2]===$('area').value)&&a[1].toLowerCase().includes($('q').value.toLowerCase()))
  const groups=Object.groupBy(list,a=>a[1]),stats=types.map(t=>sum(data,list,t))
  const total=stats.reduce((a,b)=>a.map((x,i)=>x+b[i]),[0,0,0])
- $('cards').innerHTML=[total,...stats].map(([n,m,u],i)=>'<article class="'+(i?'':'hero')+'"><b>'+(types[i-1]||'Semua pekerjaan')+'</b><strong>'+pct([n,m])+'</strong>'+n+' / '+m+' selesai <progress value="'+n+'" max="'+(m||1)+'"></progress><br><small>'+(i?u.toLocaleString('id-ID')+' unit target':Object.keys(groups).length+' operator · '+list.length+' Sub SLS')+'</small></article>').join('')
- table('summaryTable',['Operator','Alokasi SLS',...types,'Sisa tugas'],Object.entries(groups).map(([name,g])=>{
- const s=types.map(t=>sum(data,g,t));return [name,g.length,...s.map(ratio),s.reduce((a,[n,m])=>a+m-n,0)]
- }).sort((a,b)=>b[5]-a[5]))
+ $('cards').innerHTML=[total,...stats].map(([n,m,u],i)=>'<article class="'+(i?'':'hero')+'"><b>'+(types[i-1]||'Semua pekerjaan')+'</b><strong>'+pct([n,m])+'</strong>'+n+' / '+m+(i?' Sub SLS':' tugas Sub SLS')+' selesai <progress value="'+n+'" max="'+(m||1)+'"></progress><br><small>'+(i?u.toLocaleString('id-ID')+' unit target':Object.keys(groups).length+' operator · '+list.length+' Sub SLS')+'</small></article>').join('')
+ const operatorRows=Object.entries(groups).map(([name,g])=>{
+ const units=types.map(t=>g.reduce(([done,target],a)=>{
+ const r=data[t][a[0]]
+ return r?[done+r[3]+r[4]+r[5],target+r[2]]:[done,target]
+ },[0,0]))
+ const totalUnits=units.reduce(([n,m],[x,y])=>[n+x,m+y],[0,0])
+ return [name,...units.map(ratio),ratio(totalUnits),totalUnits[1]-totalUnits[0]]
+ })
+ table('summaryTable',['Operator',...types,'Total muatan','Sisa muatan'],operatorRows.sort((a,b)=>b[5]-a[5]))
  const t=$('kind').value,rows=[]
  for(const a of list){
  const r=data[t][a[0]],s=!r?'Tidak dilaporkan':!r[0]?'Tanpa target':r[1]?'Selesai':'Belum selesai'
  if($('status').selectedIndex&&s!==$('status').value)continue
  rows.push([a[1],a[0],a[3]+' · '+a[4],a[5],s,a[6+types.indexOf(t)],...(r?r.slice(2,10):Array(8).fill('–')),r?.[10]||'–'])
  }
- $('note').textContent=rows.length+' Sub SLS · Progres dihitung dari Selesai Clerical ÷ Target Subsls. Operator mengikuti alokasi.'
+ $('note').textContent=rows.length+' Sub SLS · Progres Sub SLS pada kartu dan riwayat dihitung dari Selesai Clerical ÷ Target Subsls. Operator mengikuti alokasi.'
  table('detail',['Operator','Kode','Desa / SLS','Sampel','Status','Muatan','Target','Match','Mungkin','Hanya PES','Hanya SE',t==='Usaha'?'Belum clerical':'Menunggu review','Approved','Rejected','Operator laporan'],rows)
 }
 for(const id of ['kind','status','area','q'])$(id).oninput=render
