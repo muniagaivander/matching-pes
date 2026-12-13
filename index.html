@@ -1,0 +1,21 @@
+<!doctype html><html lang=id><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<title>Matching PES · Kalimantan Timur</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f5f8;color:#142f46;font:15px/1.55 system-ui}header{background:#102e45;color:white;padding:20px 5%;display:flex;align-items:center;gap:15px}header b{margin-right:auto}main{width:min(1200px,92%);margin:36px auto}section,article,form{background:white;border:1px solid #dae3eb;border-radius:18px;padding:23px;margin-bottom:18px}form{max-width:420px;margin:10vh auto;padding:32px}input,button,select{font:inherit;padding:10px;border-radius:9px;border:1px solid #cedae3;max-width:100%;background:white;color:inherit}button{cursor:pointer;background:#087567;color:white;border:none;padding:11px 17px;font-weight:600}form input,form button{width:100%;margin:6px 0 16px}small,p{color:#587082}small{font-weight:700;letter-spacing:1px}h1,h2,p{margin:0 0 14px}h2{font-size:19px}.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:16px}.row h1,.row h2{margin:0 auto 0 0}article{flex:1;min-width:232px;margin:0}strong{font-size:32px;display:block}progress{width:100%;accent-color:#078975;height:13px}.hero{background:#15435b;color:white}.hero small{color:#bfe4e9}.scroll{overflow:auto;max-height:550px}table{width:100%;border-collapse:collapse;text-align:right;white-space:nowrap;font-size:14px}td,th{padding:12px;border-bottom:1px solid #e6edf1}th{background:#eef4f7;position:sticky;top:0}td:first-child,th:first-child{text-align:left}tr:hover{background:#eefaf8}summary{cursor:pointer;font-weight:bold}details[open] summary{margin-bottom:16px}#err{color:#b23825}header button{background:#ffffff20}em{font-style:normal;color:#b34d18}footer{text-align:center;color:#587082}
+</style>
+<header>◈ <b>Matching PES &nbsp; / &nbsp; SE2026</b> Kaltim <button hidden id=logout>Keluar</button></header>
+<main>
+<form id=login><small>KALIMANTAN TIMUR · 64</small><h1>Masuk sebagai admin</h1>
+Username<input id=user required autocomplete=username>Kata sandi<input id=pass type=password required autocomplete=current-password>
+Berkas akses admin (.pes)<input id=keyfile type=file accept=".pes" required>
+<button>Masuk</button><div id=err></div><p>Gunakan berkas pribadi atau cadangan terbaru. Data diproses di perangkat ini.</p></form>
+<div id=panel hidden>
+<div class=row><h1>Progres clerical</h1><select id=day aria-label="Tanggal laporan"></select><button id=backup>Unduh cadangan</button></div>
+<section><details><summary>＋ Impor laporan harian</summary><div class=row><input id=date type=date><input id=files type=file multiple accept=".xlsx"><button id=save>Simpan laporan</button></div>Pilih tiga file Excel sekaligus. Sertakan file pembagian beban jika alokasi berubah. Tanpa file alokasi, digunakan alokasi tanggal yang sedang dibuka.</details></section>
+<div class=row id=cards></div>
+<section><div class=row><h2>Progres operator</h2><select id=area><option value="">Semua kabupaten/kota</option></select><input id=q placeholder="Cari operator"></div><div class=scroll id=summaryTable></div></section>
+<section><div class=row><h2>Rincian Sub SLS</h2><select id=kind><option>Usaha</option><option>Keluarga</option><option>Individu</option></select><select id=status><option>Semua status</option><option>Belum selesai</option><option>Selesai</option><option>Tanpa target</option><option>Tidak dilaporkan</option></select></div><p id=note></p><div class=scroll id=detail></div></section>
+<section><h2>Riwayat seluruh wilayah</h2><div class=scroll id=historyTable></div></section>
+<footer>6400matching@bps.go.id · Riwayat tersimpan di browser ini. Unduh cadangan setelah impor.</footer></div></main>
+<script src="dashboard.js"></script></html>
