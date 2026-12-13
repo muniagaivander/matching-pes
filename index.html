@@ -20,13 +20,11 @@
 :is(#geo,#summaryTable) button:hover{text-decoration:underline}
 .download{padding:8px 13px;font-size:14px}.download:disabled{opacity:.45;cursor:default}
 main:has(#panel:not([hidden])){width:min(96%,1620px);margin:22px auto}
-#panel:not([hidden]){display:grid;grid-template-columns:165px minmax(0,1fr);gap:20px}
-nav{position:sticky;top:18px;align-self:start;background:#102e45;padding:18px 10px;border-radius:16px;display:grid;gap:6px}
-nav small{color:#b8d7dc;padding:3px 13px 12px}
-nav button{background:transparent;text-align:left;color:#e5f1f4}
+nav{display:grid;grid-template-columns:minmax(0,1fr);gap:2px;padding:5px;margin-bottom:16px;background:#102e45;border-radius:14px}
+nav button{display:flex;align-items:center;justify-content:space-between;background:transparent;text-align:left;color:#e5f1f4;padding:7px 15px;line-height:1.4}
 nav button:hover{background:#21475d}
 nav [aria-current]{background:#087567;box-shadow:inset 4px 0 #74e0c5}
-#timeline,#restore,#closeHistory{color:#12565e;background:#e2efee}
+nav [aria-current]::after{content:"Aktif";font-size:12px;font-weight:500;color:white}
 .content{min-width:0}
 .content section{padding:17px}
 #cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
@@ -34,12 +32,6 @@ nav [aria-current]{background:#087567;box-shadow:inset 4px 0 #74e0c5}
 #cards strong{font-size:27px}
 dialog{width:min(900px,94vw);border:none;border-radius:16px;color:inherit;padding:22px}
 dialog::backdrop{background:#102e4599}
-@media(max-width:1100px){
- #panel:not([hidden]){grid-template-columns:minmax(0,1fr);gap:12px}
- nav{display:flex;position:static;padding:5px;border-radius:12px}
- nav small{display:none}
- nav button{flex:1;text-align:center;padding:10px 3px}
-}
 @media(max-width:800px){#cards{grid-template-columns:repeat(2,minmax(0,1fr))}.filters>*{flex:1 1 200px;min-width:0}header{font-size:13px;gap:6px}#cards article{padding:10px}#cards small{letter-spacing:0}}
 #cards .units{font-size:16px;font-weight:650;font-variant-numeric:tabular-nums}
 .slsStat{display:flex;justify-content:space-between;gap:4px;flex-wrap:wrap;border-top:1px solid #90a6b84d;padding-top:8px;margin-top:6px}
@@ -54,7 +46,7 @@ Username<input id=user required autocomplete=username>Kata sandi<input id=pass t
 <button>Masuk</button><div id=err></div><p>Gunakan akun admin atau viewer. Data diproses di perangkat ini.</p></form>
 <div id=panel hidden>
 <nav aria-label="Tabel matching">
-<small>MONITORING</small>
+
 <button data-view="geo" aria-current="page">Wilayah</button>
 <button data-view="summaryTable">Operator</button>
 <button data-view="detail">Sub SLS</button>
