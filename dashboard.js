@@ -8,17 +8,20 @@ $('login').onsubmit=async e=>{
  e.preventDefault()
  try{
  if($('user').value!=='adminmatching6400')throw Error()
- vault=JSON.parse(await $('keyfile').files[0].text())
- const salt=bytes(vault.key), base=await crypto.subtle.importKey('raw',enc.encode($('pass').value),'PBKDF2',false,['deriveKey'])
- key=await crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:600000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])
- storeName='pes-'+Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',salt))).join('-')
+ vault=await (await fetch('reports.json')).json()
+ const salt=bytes(vault.salt), base=await crypto.subtle.importKey('raw',enc.encode($('pass').value),'PBKDF2',false,['deriveKey'])
+ const wrapping=await crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:600000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])
+ const wrapped=bytes(vault.wrapped)
+ const raw=await crypto.subtle.decrypt({name:'AES-GCM',iv:wrapped.slice(0,12)},wrapping,wrapped.slice(12))
+ key=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['encrypt','decrypt'])
+ storeName=vault.store
  const local=JSON.parse(localStorage.getItem(storeName)||'{}')
  for(const d in local)if(!vault.days[d]||local[d].time>(vault.times?.[d]||0))vault.days[d]=local[d].value
  vault.times={...vault.times}
  for(const d in local)vault.times[d]=Math.max(vault.times[d]||0,local[d].time)
  await refresh()
  $('panel').hidden=false;$('logout').hidden=false;$('login').hidden=true;$('login').reset()
- }catch(e){$('err').textContent='Periksa username, sandi, dan berkas akses.'}
+ }catch(e){$('err').textContent='Periksa username, kata sandi, dan koneksi internet.'}
 }
 $('logout').onclick=()=>location.reload()
 $('backup').onclick=()=>{
@@ -141,4 +144,25 @@ $('save').onclick=async()=>{
  vault.days[d]=value;vault.times[d]=time;$('files').value='';$('q').value='';await refresh(d)
  alert('Laporan tersimpan. Unduh cadangan terbaru.')
  }catch(e){alert(e.message)}
+}
+
+$('restore').onclick=()=>$('archive').click()
+$('archive').onchange=async()=>{
+ try{
+ const imported=JSON.parse(await $('archive').files[0].text())
+ const local=JSON.parse(localStorage.getItem(storeName)||'{}')
+ const days=Object.keys(imported.days)
+ if(!days.length)throw Error()
+ for(const d of days){
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(d))throw Error()
+ const b=bytes(imported.days[d])
+ const record=JSON.parse(dec.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},key,b.slice(12))))
+ if(!record.a||!types.every(t=>record[t]))throw Error()
+ local[d]={value:imported.days[d],time:Date.now()}
+ }
+ if(!confirm('Pulihkan '+days.length+' tanggal? Laporan pada tanggal yang sama akan diganti.'))return
+ localStorage.setItem(storeName,JSON.stringify(local))
+ location.reload()
+ }catch{alert('Cadangan tidak cocok atau penyimpanan penuh.')}
+ finally{$('archive').value=''}
 }
