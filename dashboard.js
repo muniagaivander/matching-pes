@@ -1,19 +1,26 @@
 const $=id=>document.getElementById(id), types=['Usaha','Keluarga','Individu'], enc=new TextEncoder(), dec=new TextDecoder(), bytes=s=>Uint8Array.from(atob(s),x=>x.charCodeAt(0))
-let key,vault,data,storeName
+let key,vault,data,storeName,isAdmin=false
 async function readDay(d){
  const b=bytes(vault.days[d])
  return JSON.parse(dec.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},key,b.slice(12))))
 }
 $('login').onsubmit=async e=>{
  e.preventDefault()
+ const submit=$('login').querySelector('button')
+ if(submit.disabled)return
+ submit.disabled=true
+ $('err').textContent=''
  try{
- if($('user').value!=='adminmatching6400')throw Error()
- vault=await (await fetch('reports.json?v=4')).json()
- const salt=bytes(vault.salt), base=await crypto.subtle.importKey('raw',enc.encode($('pass').value),'PBKDF2',false,['deriveKey'])
+ const username=$('user').value.trim()
+ const admin=username==='adminmatching6400'
+ if(!admin&&username!=='viewer6400')throw Error()
+ vault=await (await fetch('reports.json?v=5')).json()
+ const access=admin?vault:vault.viewer
+ const salt=bytes(access.salt), base=await crypto.subtle.importKey('raw',enc.encode($('pass').value),'PBKDF2',false,['deriveKey'])
  const wrapping=await crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:600000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])
- const wrapped=bytes(vault.wrapped)
+ const wrapped=bytes(access.wrapped)
  const raw=await crypto.subtle.decrypt({name:'AES-GCM',iv:wrapped.slice(0,12)},wrapping,wrapped.slice(12))
- key=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['encrypt','decrypt'])
+ key=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,admin?['encrypt','decrypt']:['decrypt'])
  const geoBytes=bytes(vault.districts)
  districts=JSON.parse(dec.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:geoBytes.slice(0,12)},key,geoBytes.slice(12))))
  storeName=vault.store
@@ -22,11 +29,15 @@ $('login').onsubmit=async e=>{
  vault.times={...vault.times}
  for(const d in local)vault.times[d]=Math.max(vault.times[d]||0,local[d].time)
  await refresh()
+ isAdmin=admin
+ for(const id of ['restore','backup','importPanel'])$(id).hidden=!admin
+ $('role').textContent=admin?'Admin':'Viewer'
  $('panel').hidden=false;$('logout').hidden=false;$('login').hidden=true;$('login').reset()
- }catch(e){$('err').textContent='Periksa username, kata sandi, dan koneksi internet.'}
+ }catch(e){$('err').textContent='Periksa username, kata sandi, dan koneksi internet.'}finally{submit.disabled=false}
 }
 $('logout').onclick=()=>location.reload()
 $('backup').onclick=()=>{
+ if(!isAdmin)return
  const a=document.createElement('a');a.download='Cadangan-Matching.pes';a.href=URL.createObjectURL(new Blob([JSON.stringify(vault)]));a.click()
 }
 const options=(id,values)=>$(id).replaceChildren(...values.map(x=>new Option(x,x)))
@@ -123,6 +134,7 @@ $('files').onchange=()=>{
  $('date').value=dates.size===1?[...dates][0]:''
 }
 $('save').onclick=async()=>{
+ if(!isAdmin)return
  try{
  const d=$('date').value,v={};if(!d)throw Error('Pilih tanggal laporan.')
  for(const f of $('files').files){
@@ -156,8 +168,9 @@ $('save').onclick=async()=>{
  }catch(e){alert(e.message)}
 }
 
-$('restore').onclick=()=>$('archive').click()
+$('restore').onclick=()=>isAdmin&&$('archive').click()
 $('archive').onchange=async()=>{
+ if(!isAdmin)return
  try{
  const imported=JSON.parse(await $('archive').files[0].text())
  const local=JSON.parse(localStorage.getItem(storeName)||'{}')
