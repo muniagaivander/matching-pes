@@ -18,7 +18,7 @@
 #trail button{padding:6px 9px;background:#edf6f6}
 #trail button:disabled{background:#153e56;color:white;cursor:default}
 :is(#geo,#summaryTable) button:hover{text-decoration:underline}
-</style>
+.download{padding:8px 13px;font-size:14px}.download:disabled{opacity:.45;cursor:default}</style>
 <header>◈ <b>Matching PES &nbsp; / &nbsp; SE2026</b> Kaltim <button hidden id=logout>Keluar</button></header>
 <main>
 <form id=login><small>KALIMANTAN TIMUR · 64</small><h1>Masuk sebagai admin</h1>
@@ -29,9 +29,9 @@ Username<input id=user required autocomplete=username>Kata sandi<input id=pass t
 <div class=row><h1>Progres clerical</h1><select id=day aria-label="Tanggal laporan"></select><button id=restore>Pulihkan cadangan</button><input hidden type=file accept=".pes" id=archive><button id=backup>Unduh cadangan</button></div>
 <section><details><summary>＋ Impor laporan harian</summary><div class=row><input id=date type=date><input id=files type=file multiple accept=".xlsx"><button id=save>Simpan laporan</button></div>Pilih tiga file Excel sekaligus. Sertakan file pembagian beban jika alokasi berubah. Tanpa file alokasi, digunakan alokasi tanggal yang sedang dibuka.</details></section>
 <div class=row id=cards></div>
-<section><div class=row><h2>Hasil matching per wilayah</h2><select id=area><option value="">Semua kabupaten/kota</option></select><input id=q placeholder="Cari operator"></div><div id=trail class=row></div><div class=scroll id=geo></div><p style="margin:14px 0 0">Pilih nama wilayah untuk melihat rincian. Persentase dihitung dari target PES tiap kelompok. Tidak Match berarti hanya ada di PES. Total persentase bisa kurang dari 100% jika masih ada muatan menunggu.</p></section>
-<section><h2>Progres muatan per operator</h2><p>Persentase memakai target PES tiap kelompok. Tidak Match berarti hanya ada di PES. Sisa menunjukkan muatan yang belum diklasifikasikan.</p><div class=scroll id=summaryTable></div></section>
-<section><div class=row><h2>Rincian Sub SLS</h2><select id=kind><option>Usaha</option><option>Keluarga</option><option>Individu</option></select><select id=status><option>Semua status</option><option>Belum selesai</option><option>Selesai</option><option>Tanpa target</option><option>Tidak dilaporkan</option></select></div><p id=note></p><div class=scroll id=detail></div></section>
-<section><h2>Riwayat seluruh wilayah</h2><div class=scroll id=historyTable></div></section>
+<section><div class=row><h2>Hasil matching per wilayah</h2><button id="export-geo" data-title="Wilayah" class="download">Unduh Excel</button><select id=area><option value="">Semua kabupaten/kota</option></select><input id=q placeholder="Cari operator"></div><div id=trail class=row></div><div class=scroll id=geo></div><p style="margin:14px 0 0">Pilih nama wilayah untuk melihat rincian. Persentase dihitung dari target PES tiap kelompok. Tidak Match berarti hanya ada di PES. Total persentase bisa kurang dari 100% jika masih ada muatan menunggu.</p></section>
+<section><div class=row><h2>Progres muatan per operator</h2><button id="export-summaryTable" data-title="Operator" class="download">Unduh Excel</button></div><p>Persentase memakai target PES tiap kelompok. Tidak Match berarti hanya ada di PES. Sisa menunjukkan muatan yang belum diklasifikasikan.</p><div class=scroll id=summaryTable></div></section>
+<section><div class=row><h2>Rincian Sub SLS</h2><button id="export-detail" data-title="Sub-SLS" class="download">Unduh Excel</button><select id=kind><option>Usaha</option><option>Keluarga</option><option>Individu</option></select><select id=status><option>Semua status</option><option>Belum selesai</option><option>Selesai</option><option>Tanpa target</option><option>Tidak dilaporkan</option></select></div><p id=note></p><div class=scroll id=detail></div></section>
+<section><div class=row><h2>Riwayat seluruh wilayah</h2><button id="export-historyTable" data-title="Riwayat" class="download">Unduh Excel</button></div><div class=scroll id=historyTable></div></section>
 <footer>6400matching@bps.go.id · Riwayat tersimpan di browser ini. Unduh cadangan setelah impor.</footer></div></main>
-<script src="dashboard.js?v=5"></script></html>
+<script src="excel.js?v=1"></script><script src="dashboard.js?v=6"></script></html>

@@ -34,7 +34,13 @@ async function refresh(selected){
  const days=Object.keys(vault.days).sort().reverse()
  options('day',days);$('day').value=selected||days[0]
  const rows=[]
- for(const d of days){const v=await readDay(d);rows.push([d,...types.map(t=>ratio(sum(v,v.a,t)))])}
+ const history=[['Tanggal',...types.flatMap(t=>[t+' selesai',t+' target',t+' progres'])]]
+ for(const d of days){
+  const v=await readDay(d),counts=types.map(t=>sum(v,v.a,t))
+  rows.push([d,...counts.map(ratio)])
+  history.push([d,...counts.flatMap(([n,m])=>[n,m,m?n/m:null])])
+ }
+ bindExcel('historyTable',history,[3,6,9])
  table('historyTable',['Tanggal',...types],rows)
  await change()
 }
@@ -51,6 +57,7 @@ function sum(v,list,t){
 }
 const pct=([n,m])=>m?(100*n/m).toLocaleString('id-ID',{maximumFractionDigits:1})+'%':'–',ratio=x=>x[0]+' / '+x[1]+'  ·  '+pct(x)
 function table(id,headers,rows){
+ if(id==='detail')bindExcel(id,[headers,...rows.map(r=>r.map((x,j)=>j===5&&x!==''&&Number.isFinite(+x)?+x:x))],[],[$('kind').value,$('status').value].join('-'))
  const t=document.createElement('table')
  for(const [i,r] of [headers,...rows].entries()){
  const tr=t.insertRow()
@@ -186,7 +193,7 @@ function regionTable(list){
  matchingTable('geo',levels[depth],groups,subset,'Total wilayah',(first,code,rows)=>{
    const label=name(rows[0],depth)
    const el=document.createElement(depth<3?'button':'span')
-   el.textContent=label+(depth<3?' �':'')
+   el.textContent=label+(depth<3?' ›':'')
    if(depth<3)el.onclick=()=>{trail.push({code,label});regionTable(list)}
    const hint=document.createElement('small');hint.textContent=code
    first.append(el,hint)
@@ -202,6 +209,17 @@ function matchingTable(container,title,groups,subset,totalLabel,drawLabel){
   header(top,group,3)
   for(const label of ['Match','Mungkin Match','Tidak Match'])header(bottom,label)
  }
+ const isGeo=container==='geo'
+ const headRow=[title,isGeo?'Kode wilayah':'Sisa muatan']
+ const percents=[]
+ for(const type of ['Total Muatan',...types]){
+  headRow.push(type+' - Target')
+  for(const label of ['Match','Mungkin Match','Tidak Match']){
+   headRow.push(type+' - '+label,type+' - '+label+' %')
+   percents.push(headRow.length-1)
+  }
+ }
+ const exported=[headRow]
  const body=table.createTBody()
  function add(rows,code){
   const tr=body.insertRow(),first=tr.insertCell()
@@ -210,16 +228,23 @@ function matchingTable(container,title,groups,subset,totalLabel,drawLabel){
    return r?acc.map((n,i)=>n+r[[2,3,4,5][i]]):acc
   },[0,0,0,0]))
   const total=counts.reduce((a,b)=>a.map((x,i)=>x+b[i]))
+  const line=[code===undefined?totalLabel:isGeo?rows[0][[2,9,3,4][trail.length]]||districts[code]||code:code,isGeo?code:total[0]-total[1]-total[2]-total[3]]
+  for(const [target,...values] of [total,...counts]){
+   line.push(target)
+   for(const n of values)line.push(n,target?n/target:null)
+  }
+  exported.push(line)
   if(code===undefined)first.textContent=totalLabel
   else drawLabel(first,code,rows,total)
   for(const [target,...values] of [total,...counts])for(const n of values){
    const cell=tr.insertCell(),sub=document.createElement('span')
-   cell.textContent=target?n.toLocaleString('id-ID'):'�'
+   cell.textContent=target?n.toLocaleString('id-ID'):'–'
    sub.textContent=pct([n,target]);cell.append(sub)
    cell.title='Target PES '+target.toLocaleString('id-ID')
   }
  }
  for(const code of Object.keys(groups).sort())add(groups[code],code)
  add(subset)
+ bindExcel(container,exported,percents,isGeo?[title,...trail.map(x=>x.label)].join('-'):'')
  $(container).replaceChildren(table);$(container).scrollTo(0,0)
 }
