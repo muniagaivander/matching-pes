@@ -64,9 +64,9 @@ async function change(){
 }
 $('day').onchange=change
 function sum(v,list,t){
- let n=0,m=0,u=0
- for(const [id] of list){const r=v[t][id];if(r){n+=r[1];m+=r[0];u+=r[2]}}
- return [n,m,u]
+ let n=0,m=0,u=0,classified=0
+ for(const [id] of list){const r=v[t][id];if(r){n+=r[1];m+=r[0];u+=r[2];classified+=r[3]+r[4]+r[5]}}
+ return [n,m,u,classified]
 }
 const pct=([n,m])=>m?(100*n/m).toLocaleString('id-ID',{maximumFractionDigits:1})+'%':'–',ratio=x=>x[0]+' / '+x[1]+'  ·  '+pct(x)
 function table(id,headers,rows){
@@ -82,8 +82,17 @@ function render(){
  const list=data.a.filter(a=>(!$('area').value||a[0].startsWith($('area').value))&&a[1].toLowerCase().includes($('q').value.toLowerCase()))
  trail=[];regionTable(list)
  const groups=Object.groupBy(list,a=>a[1]),stats=types.map(t=>sum(data,list,t))
- const total=stats.reduce((a,b)=>a.map((x,i)=>x+b[i]),[0,0,0])
- $('cards').innerHTML=[total,...stats].map(([n,m,u],i)=>'<article class="'+(i?'':'hero')+'"><b>'+(types[i-1]||'Semua pekerjaan')+'</b><strong>'+pct([n,m])+'</strong>'+n+' / '+m+(i?' Sub SLS':' tugas Sub SLS')+' selesai <progress value="'+n+'" max="'+(m||1)+'"></progress><br><small>'+(i?u.toLocaleString('id-ID')+' unit target':Object.keys(groups).length+' operator · '+list.length+' Sub SLS')+'</small></article>').join('')
+ const total=stats.reduce((a,b)=>a.map((x,i)=>x+b[i]),[0,0,0,0])
+ const fmt=x=>x.toLocaleString('id-ID')
+ $('cards').innerHTML=[total,...stats].map(([n,m,target,done],i)=>{
+  const title=types[i-1]||'Semua pekerjaan'
+  return '<article class="'+(i?'':'hero')+'"><b>'+title+'</b>'+
+   '<strong>'+pct([done,target])+'</strong><div class="units">'+fmt(done)+' / '+fmt(target)+'</div>'+
+   '<div>Muatan terklasifikasi</div><progress aria-label="Muatan '+title+'" value="'+done+'" max="'+(target||1)+'"></progress>'+
+   '<div class="slsStat"><span>'+(i?'Sub SLS':'Tugas Sub SLS')+' selesai</span><b>'+pct([n,m])+'</b></div>'+
+   '<div>'+fmt(n)+' / '+fmt(m)+'</div>'+
+   (i?'':'<small>'+Object.keys(groups).length+' operator &middot; '+list.length+' Sub SLS</small>')+'</article>'
+ }).join('')
  matchingTable('summaryTable','Operator',groups,list,'Total operator',(first,label,rows,total)=>{
   first.textContent=label
   const hint=document.createElement('small')

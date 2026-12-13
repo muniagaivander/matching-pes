@@ -41,6 +41,10 @@ dialog::backdrop{background:#102e4599}
  nav button{flex:1;text-align:center;padding:10px 3px}
 }
 @media(max-width:800px){#cards{grid-template-columns:repeat(2,minmax(0,1fr))}.filters>*{flex:1 1 200px;min-width:0}header{font-size:13px;gap:6px}#cards article{padding:10px}#cards small{letter-spacing:0}}
+#cards .units{font-size:16px;font-weight:650;font-variant-numeric:tabular-nums}
+.slsStat{display:flex;justify-content:space-between;gap:4px;flex-wrap:wrap;border-top:1px solid #90a6b84d;padding-top:8px;margin-top:6px}
+#cards .hero progress{accent-color:#50d5ba}
+@media(max-width:480px){#cards .units{font-size:14px}}
 </style>
 <header>◈ <b>Matching PES &nbsp; / &nbsp; SE2026</b> Kaltim <span id=role></span><button hidden id=logout>Keluar</button></header>
 <main>
@@ -63,4 +67,4 @@ Username<input id=user required autocomplete=username>Kata sandi<input id=pass t
 <section id="view-detail" hidden><div class=row><h2>Rincian Sub SLS</h2><button id="export-detail" data-title="Sub-SLS" class="download">Unduh Excel</button><select id=kind><option>Usaha</option><option>Keluarga</option><option>Individu</option></select><select id=status><option>Semua status</option><option>Belum selesai</option><option>Selesai</option><option>Tanpa target</option><option>Tidak dilaporkan</option></select></div><p id=note></p><div class=scroll id=detail></div></section>
 <dialog id=historyDialog aria-label="Riwayat seluruh wilayah"><div class=row><h2>Riwayat seluruh wilayah</h2><button id="export-historyTable" data-title="Riwayat" class="download">Unduh Excel</button><button id=closeHistory>Tutup</button></div><div class=scroll id=historyTable></div></dialog>
 <footer>6400matching@bps.go.id · Riwayat impor tersimpan di browser ini.</footer></div></div></main>
-<script src="excel.js?v=2"></script><script src="dashboard.js?v=9"></script></html>
+<script src="excel.js?v=2"></script><script src="dashboard.js?v=10"></script></html>
