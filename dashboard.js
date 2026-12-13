@@ -8,12 +8,14 @@ $('login').onsubmit=async e=>{
  e.preventDefault()
  try{
  if($('user').value!=='adminmatching6400')throw Error()
- vault=await (await fetch('reports.json')).json()
+ vault=await (await fetch('reports.json?v=4')).json()
  const salt=bytes(vault.salt), base=await crypto.subtle.importKey('raw',enc.encode($('pass').value),'PBKDF2',false,['deriveKey'])
  const wrapping=await crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:600000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])
  const wrapped=bytes(vault.wrapped)
  const raw=await crypto.subtle.decrypt({name:'AES-GCM',iv:wrapped.slice(0,12)},wrapping,wrapped.slice(12))
  key=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['encrypt','decrypt'])
+ const geoBytes=bytes(vault.districts)
+ districts=JSON.parse(dec.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:geoBytes.slice(0,12)},key,geoBytes.slice(12))))
  storeName=vault.store
  const local=JSON.parse(localStorage.getItem(storeName)||'{}')
  for(const d in local)if(!vault.days[d]||local[d].time>(vault.times?.[d]||0))vault.days[d]=local[d].value
@@ -58,6 +60,7 @@ function table(id,headers,rows){
 }
 function render(){
  const list=data.a.filter(a=>(!$('area').value||a[2]===$('area').value)&&a[1].toLowerCase().includes($('q').value.toLowerCase()))
+ trail=[];regionTable(list)
  const groups=Object.groupBy(list,a=>a[1]),stats=types.map(t=>sum(data,list,t))
  const total=stats.reduce((a,b)=>a.map((x,i)=>x+b[i]),[0,0,0])
  $('cards').innerHTML=[total,...stats].map(([n,m,u],i)=>'<article class="'+(i?'':'hero')+'"><b>'+(types[i-1]||'Semua pekerjaan')+'</b><strong>'+pct([n,m])+'</strong>'+n+' / '+m+(i?' Sub SLS':' tugas Sub SLS')+' selesai <progress value="'+n+'" max="'+(m||1)+'"></progress><br><small>'+(i?u.toLocaleString('id-ID')+' unit target':Object.keys(groups).length+' operator Â· '+list.length+' Sub SLS')+'</small></article>').join('')
@@ -118,7 +121,7 @@ $('save').onclick=async()=>{
  for(const f of $('files').files){
  const [h,...rows]=await excel(f)
  if(h[9]==='Kode SLS'&&!v.a){
- v.a=rows.map(r=>[9,15,4,8,10,17,11,13,12].map(j=>r[j]));continue
+ v.a=rows.map(r=>[9,15,4,8,10,17,11,13,12,6].map(j=>r[j]));continue
  }
  const t=types.find(x=>h[2]==='Target '+x+' Matching')
  if(!t||v[t]||h[18]!=='Selesai Clerical (Jumlah)'||!rows.length)throw Error('Periksa format atau duplikasi '+f.name)
@@ -165,4 +168,56 @@ $('archive').onchange=async()=>{
  location.reload()
  }catch{alert('Cadangan tidak cocok atau penyimpanan penuh.')}
  finally{$('archive').value=''}
+}
+
+let districts={},trail=[]
+function regionTable(list){
+ const levels=['Kabupaten/kota','Kecamatan','Desa/kelurahan','Sub SLS']
+ const name=(a,i)=>[a[2],a[9]||districts[a[0].slice(0,7)]||a[0].slice(0,7),a[3],a[4]][i]
+ const depth=trail.length, prefix=trail.at(-1)?.code||''
+ const subset=list.filter(a=>a[0].startsWith(prefix))
+ const groups=Object.groupBy(subset,a=>a[0].slice(0,[4,7,10,16][depth]))
+ const nav=$('trail')
+ nav.replaceChildren()
+ ;['Semua wilayah',...trail.map(x=>x.label)].forEach((label,i)=>{
+  const b=document.createElement('button')
+  b.textContent=label;b.disabled=i===depth
+  b.onclick=()=>{trail=trail.slice(0,i);regionTable(list)}
+  nav.append(b)
+ })
+ const table=document.createElement('table'),head=table.createTHead(),top=head.insertRow(),bottom=head.insertRow()
+ function header(row,label,span=1){
+  const h=document.createElement('th');h.colSpan=span;h.textContent=label;row.append(h);return h
+ }
+ header(top,levels[depth]).rowSpan=2
+ for(const group of ['Total Muatan',...types]){
+  header(top,group,3)
+  for(const label of ['Match','Mungkin Match','Tidak Match'])header(bottom,label)
+ }
+ const body=table.createTBody()
+ function add(rows,code){
+  const tr=body.insertRow(),first=tr.insertCell()
+  if(code){
+   const label=name(rows[0],depth)
+   const el=document.createElement(depth<3?'button':'span')
+   el.textContent=label+(depth<3?' ›':'')
+   if(depth<3)el.onclick=()=>{trail.push({code,label});regionTable(list)}
+   const hint=document.createElement('small');hint.textContent=code
+   first.append(el,hint)
+  }else first.textContent='Total wilayah'
+  const counts=types.map(t=>rows.reduce((acc,[id])=>{
+   const r=data[t][id]
+   return r?acc.map((n,i)=>n+r[[2,3,4,5][i]]):acc
+  },[0,0,0,0]))
+  const total=counts.reduce((a,b)=>a.map((x,i)=>x+b[i]))
+  for(const [target,...values] of [total,...counts])for(const n of values){
+   const cell=tr.insertCell(),sub=document.createElement('span')
+   cell.textContent=target?n.toLocaleString('id-ID'):'–'
+   sub.textContent=pct([n,target]);cell.append(sub)
+   cell.title='Target PES '+target.toLocaleString('id-ID')
+  }
+ }
+ for(const code of Object.keys(groups).sort())add(groups[code],code)
+ add(subset)
+ $('geo').replaceChildren(table);$('geo').scrollTo(0,0)
 }
