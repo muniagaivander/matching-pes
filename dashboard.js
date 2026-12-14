@@ -203,14 +203,18 @@ let districts={},trail=[]
 function regionTable(list){
  const levels=['Kabupaten/kota','Kecamatan','Desa/kelurahan','Sub SLS']
  const name=(a,i)=>[a[2],a[9]||districts[a[0].slice(0,7)]||a[0].slice(0,7),a[3],a[4]][i]
- const depth=trail.length, prefix=trail.at(-1)?.code||''
+ const flat=$('flatSls').checked
+ $('flatSls').onchange=()=>regionTable(list)
+ const depth=flat?3:trail.length, prefix=trail.at(-1)?.code||''
  const subset=list.filter(a=>a[0].startsWith(prefix))
+ $('flatCount').hidden=!flat
+ $('flatCount').textContent=subset.length+' Sub SLS'
  const groups=Object.groupBy(subset,a=>a[0].slice(0,[4,7,10,16][depth]))
  const nav=$('trail')
  nav.replaceChildren()
  ;['Semua wilayah',...trail.map(x=>x.label)].forEach((label,i)=>{
   const b=document.createElement('button')
-  b.textContent=label;b.disabled=i===depth
+  b.textContent=label;b.disabled=i===trail.length
   b.onclick=()=>{trail=trail.slice(0,i);regionTable(list)}
   nav.append(b)
  })
@@ -221,6 +225,11 @@ function regionTable(list){
    if(depth<3)el.onclick=()=>{trail.push({code,label});regionTable(list)}
    const hint=document.createElement('small');hint.textContent=code
    first.append(el,hint)
+   if(flat){
+    const area=document.createElement('small')
+    area.textContent=[2,1,0].map(i=>name(rows[0],i)).join(' / ')
+    first.append(area)
+   }
  })
 }
 function matchingTable(container,title,groups,subset,totalLabel,drawLabel){
@@ -252,7 +261,7 @@ function matchingTable(container,title,groups,subset,totalLabel,drawLabel){
    return r?acc.map((n,i)=>n+r[[2,3,4,5][i]]):acc
   },[0,0,0,0]))
   const total=counts.reduce((a,b)=>a.map((x,i)=>x+b[i]))
-  const line=[code===undefined?totalLabel:isGeo?rows[0][[2,9,3,4][trail.length]]||districts[code]||code:code,isGeo?code:total[0]-total[1]-total[2]-total[3]]
+  const line=[code===undefined?totalLabel:isGeo?rows[0][[2,9,3,4][code.length===16?3:trail.length]]||districts[code]||code:code,isGeo?code:total[0]-total[1]-total[2]-total[3]]
   for(const [target,...values] of [total,...counts]){
    line.push(target)
    for(const n of values)line.push(n,target?n/target:null)
