@@ -3,21 +3,21 @@
 <title>Matching PES · Kalimantan Timur</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f2f5f8;color:#142f46;font:15px/1.55 system-ui}header{background:#102e45;color:white;padding:20px 5%;display:flex;align-items:center;gap:15px}header b{margin-right:auto}main{width:min(1200px,92%);margin:36px auto}section,article,form{background:white;border:1px solid #dae3eb;border-radius:18px;padding:23px;margin-bottom:18px}form{max-width:420px;margin:10vh auto;padding:32px}input,button,select{font:inherit;padding:10px;border-radius:9px;border:1px solid #cedae3;max-width:100%;background:white;color:inherit}button{cursor:pointer;background:#087567;color:white;border:none;padding:11px 17px;font-weight:600}form input,form button{width:100%;margin:6px 0 16px}small,p{color:#587082}small{font-weight:700;letter-spacing:1px}h1,h2,p{margin:0 0 14px}h2{font-size:19px}.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:16px}.row h1,.row h2{margin:0 auto 0 0}article{flex:1;min-width:232px;margin:0}strong{font-size:32px;display:block}progress{width:100%;accent-color:#078975;height:13px}.hero{background:#15435b;color:white}.hero small{color:#bfe4e9}.scroll{overflow:auto;max-height:550px}table{width:100%;border-collapse:collapse;text-align:right;white-space:nowrap;font-size:14px}td,th{padding:12px;border-bottom:1px solid #e6edf1}th{background:#eef4f7;position:sticky;top:0}td:first-child,th:first-child{text-align:left}tr:hover{background:#eefaf8}summary{cursor:pointer;font-weight:bold}details[open] summary{margin-bottom:16px}#err{color:#b23825}header button{background:#ffffff20}em{font-style:normal;color:#b34d18}footer{text-align:center;color:#587082}
-:is(#geo,#summaryTable) table{border-collapse:separate;border-spacing:0;font-size:13px}
-:is(#geo,#summaryTable) th{text-align:center;padding:0 7px;height:36px;z-index:2;font-size:12px}
-:is(#geo,#summaryTable) thead tr:first-child th{background:#143c54;color:white;font-size:14px}
-:is(#geo,#summaryTable) thead tr:first-child th:nth-child(even){background:#096c63}
-:is(#geo,#summaryTable) thead tr+tr th{top:36px}
-:is(#geo,#summaryTable) td{padding:7px;font-weight:650;min-width:64px}
-:is(#geo,#summaryTable) td span,:is(#geo,#summaryTable) small{display:block;color:#597382;font-weight:400;font-size:12px;letter-spacing:0}
-:is(#geo,#summaryTable) td:first-child,:is(#geo,#summaryTable) th[rowspan]{position:sticky;left:0;z-index:1;background:white;white-space:normal;min-width:145px;max-width:185px;text-align:left}
-:is(#geo,#summaryTable) th[rowspan]{z-index:3}
-:is(#geo,#summaryTable) td:nth-child(3n+2),:is(#geo,#summaryTable) tr+tr th:nth-child(3n+1){border-left:2px solid #dbe6eb}
-:is(#geo,#summaryTable) tbody tr:last-child td{background:#def3ee}
-:is(#geo,#summaryTable) button,#trail button{color:#076c60;background:transparent;text-align:left;padding:0;font-size:13px}
+:is(#geo,#geoSls,#summaryTable) table{border-collapse:separate;border-spacing:0;font-size:13px}
+:is(#geo,#geoSls,#summaryTable) th{text-align:center;padding:0 7px;height:36px;z-index:2;font-size:12px}
+:is(#geo,#geoSls,#summaryTable) thead tr:first-child th{background:#143c54;color:white;font-size:14px}
+:is(#geo,#geoSls,#summaryTable) thead tr:first-child th:nth-child(even){background:#096c63}
+:is(#geo,#geoSls,#summaryTable) thead tr+tr th{top:36px}
+:is(#geo,#geoSls,#summaryTable) td{padding:7px;font-weight:650;min-width:64px}
+:is(#geo,#geoSls,#summaryTable) td span,:is(#geo,#geoSls,#summaryTable) small{display:block;color:#597382;font-weight:400;font-size:12px;letter-spacing:0}
+:is(#geo,#geoSls,#summaryTable) td:first-child,:is(#geo,#geoSls,#summaryTable) th[rowspan]{position:sticky;left:0;z-index:1;background:white;white-space:normal;min-width:145px;max-width:185px;text-align:left}
+:is(#geo,#geoSls,#summaryTable) th[rowspan]{z-index:3}
+:is(#geo,#geoSls,#summaryTable) td:nth-child(3n+2),:is(#geo,#geoSls,#summaryTable) tr+tr th:nth-child(3n+1){border-left:2px solid #dbe6eb}
+:is(#geo,#geoSls,#summaryTable) tbody tr:last-child td{background:#def3ee}
+:is(#geo,#geoSls,#summaryTable) button,#trail button{color:#076c60;background:transparent;text-align:left;padding:0;font-size:13px}
 #trail button{padding:6px 9px;background:#edf6f6}
 #trail button:disabled{background:#153e56;color:white;cursor:default}
-:is(#geo,#summaryTable) button:hover{text-decoration:underline}
+:is(#geo,#geoSls,#summaryTable) button:hover{text-decoration:underline}
 .download{padding:8px 13px;font-size:14px}.download:disabled{opacity:.45;cursor:default}
 main:has(#panel:not([hidden])){width:min(96%,1620px);margin:22px auto}
 nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:5px;margin-bottom:16px;background:#102e45;border-radius:14px}
@@ -37,11 +37,6 @@ dialog::backdrop{background:#102e4599}
 .slsStat{display:flex;justify-content:space-between;gap:4px;flex-wrap:wrap;border-top:1px solid #90a6b84d;padding-top:8px;margin-top:6px}
 #cards .hero progress{accent-color:#50d5ba}
 @media(max-width:480px){#cards .units{font-size:14px}}
- .switch{display:flex;align-items:center;gap:8px;font-weight:600;cursor:pointer}
-.switch input{appearance:none;width:40px;height:23px;padding:3px;margin:0;border:0;border-radius:16px;background:#687d8b;cursor:pointer}
-.switch input:before{content:"";display:block;background:white;width:17px;height:17px;border-radius:50%}
-.switch input:checked{background:#087567}
-.switch input:checked:before{transform:translateX(17px)}
 #flatCount{color:#08695e;font-weight:600}
 </style>
 <header>◈ <b>Matching PES &nbsp; / &nbsp; SE2026</b> Kaltim <span id=role></span><button hidden id=logout>Keluar</button></header>
@@ -60,9 +55,10 @@ Username<input id=user required autocomplete=username>Kata sandi<input id=pass t
 <div class=row><h1>Progres clerical</h1><select id=day aria-label="Tanggal laporan"></select><button id=timeline>Riwayat</button><button hidden id=restore>Pulihkan cadangan</button><input hidden type=file accept=".pes" id=archive><button hidden id=backup>Unduh cadangan</button></div>
 <section id=importPanel hidden><details><summary>＋ Impor laporan harian</summary><div class=row><input id=date type=date><input id=files type=file multiple accept=".xlsx"><button id=save>Simpan laporan</button></div>Pilih tiga file Excel sekaligus. Sertakan file pembagian beban jika alokasi berubah. Tanpa file alokasi, digunakan alokasi tanggal yang sedang dibuka.</details></section>
 <div class="row filters"><select id=area><option value="">Semua kabupaten/kota</option></select><input id=q placeholder="Cari operator"></div><div class=row id=cards></div>
-<section id="view-geo"><div class=row><h2>Hasil matching per wilayah</h2><label class="switch"><input type="checkbox" role="switch" id="flatSls">Toggle SubSLS</label><span id="flatCount" aria-live="polite" hidden></span><button id="export-geo" data-title="Wilayah" class="download">Unduh Excel</button></div><div id=trail class=row></div><div class=scroll id=geo></div><p style="margin:14px 0 0">Pilih nama wilayah untuk melihat rincian. Persentase dihitung dari target PES tiap kelompok. Tidak Match berarti hanya ada di PES. Total persentase bisa kurang dari 100% jika masih ada muatan menunggu.</p></section>
+<section id="view-geo"><div class=row><h2>Hasil matching per wilayah</h2><button id="export-geo" data-title="Wilayah" class="download">Unduh Excel</button></div><div id=trail class=row></div><div class=scroll id=geo></div><p style="margin:14px 0 0">Pilih nama wilayah untuk melihat rincian. Persentase dihitung dari target PES tiap kelompok. Tidak Match berarti hanya ada di PES. Total persentase bisa kurang dari 100% jika masih ada muatan menunggu.</p></section>
+<section id="slsPanel"><div class=row><h2>Hasil matching per Sub SLS</h2><span id="flatCount" aria-live="polite"></span><button id="export-geoSls" data-title="Wilayah" class="download">Unduh Excel</button></div><div class=scroll id=geoSls></div></section>
 <section id="view-summaryTable" hidden><div class=row><h2>Progres muatan per operator</h2><button id="export-summaryTable" data-title="Operator" class="download">Unduh Excel</button></div><p>Persentase memakai target PES tiap kelompok. Tidak Match berarti hanya ada di PES. Sisa menunjukkan muatan yang belum diklasifikasikan.</p><div class=scroll id=summaryTable></div></section>
 <section id="view-detail" hidden><div class=row><h2>Rincian Sub SLS</h2><button id="export-detail" data-title="Sub-SLS" class="download">Unduh Excel</button><select id=kind><option>Usaha</option><option>Keluarga</option><option>Individu</option></select><select id=status><option>Semua status</option><option>Belum selesai</option><option>Selesai</option><option>Tanpa target</option><option>Tidak dilaporkan</option></select></div><p id=note></p><div class=scroll id=detail></div></section>
 <dialog id=historyDialog aria-label="Riwayat seluruh wilayah"><div class=row><h2>Riwayat seluruh wilayah</h2><button id="export-historyTable" data-title="Riwayat" class="download">Unduh Excel</button><button id=closeHistory>Tutup</button></div><div class=scroll id=historyTable></div></dialog>
 <footer>6400matching@bps.go.id · Riwayat impor tersimpan di browser ini.</footer></div></div></main>
-<script src="excel.js?v=2"></script><script src="dashboard.js?v=11"></script></html>
+<script src="excel.js?v=2"></script><script src="dashboard.js?v=12"></script></html>

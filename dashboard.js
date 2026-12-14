@@ -203,11 +203,8 @@ let districts={},trail=[]
 function regionTable(list){
  const levels=['Kabupaten/kota','Kecamatan','Desa/kelurahan','Sub SLS']
  const name=(a,i)=>[a[2],a[9]||districts[a[0].slice(0,7)]||a[0].slice(0,7),a[3],a[4]][i]
- const flat=$('flatSls').checked
- $('flatSls').onchange=()=>regionTable(list)
- const depth=flat?3:trail.length, prefix=trail.at(-1)?.code||''
+ const depth=trail.length, prefix=trail.at(-1)?.code||''
  const subset=list.filter(a=>a[0].startsWith(prefix))
- $('flatCount').hidden=!flat
  $('flatCount').textContent=subset.length+' Sub SLS'
  const groups=Object.groupBy(subset,a=>a[0].slice(0,[4,7,10,16][depth]))
  const nav=$('trail')
@@ -225,11 +222,12 @@ function regionTable(list){
    if(depth<3)el.onclick=()=>{trail.push({code,label});regionTable(list)}
    const hint=document.createElement('small');hint.textContent=code
    first.append(el,hint)
-   if(flat){
-    const area=document.createElement('small')
-    area.textContent=[2,1,0].map(i=>name(rows[0],i)).join(' / ')
-    first.append(area)
-   }
+ })
+ matchingTable('geoSls','Sub SLS',Object.groupBy(subset,a=>a[0]),subset,'Total Sub SLS',(first,code,rows)=>{
+   const hint=document.createElement('small'),area=document.createElement('small')
+   hint.textContent=code
+   area.textContent=[2,1,0].map(i=>name(rows[0],i)).join(' / ')
+   first.append(name(rows[0],3),hint,area)
  })
 }
 function matchingTable(container,title,groups,subset,totalLabel,drawLabel){
@@ -242,7 +240,7 @@ function matchingTable(container,title,groups,subset,totalLabel,drawLabel){
   header(top,group,3)
   for(const label of ['Match','Mungkin Match','Tidak Match'])header(bottom,label)
  }
- const isGeo=container==='geo'
+ const isGeo=container==='geo'||container==='geoSls'
  const headRow=[title,isGeo?'Kode wilayah':'Sisa muatan']
  const percents=[]
  for(const type of ['Total Muatan',...types]){
@@ -284,6 +282,7 @@ function matchingTable(container,title,groups,subset,totalLabel,drawLabel){
 
 const views=document.querySelectorAll('nav [data-view]')
 for(const button of views)button.onclick=()=>{
+ $('slsPanel').hidden=button.dataset.view!=='geo'
  for(const item of views){
   const active=item===button
   $('view-'+item.dataset.view).hidden=!active
