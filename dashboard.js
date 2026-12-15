@@ -1,5 +1,5 @@
 const $=id=>document.getElementById(id), types=['Usaha','Keluarga','Individu'], enc=new TextEncoder(), dec=new TextDecoder(), bytes=s=>Uint8Array.from(atob(s),x=>x.charCodeAt(0))
-let key,vault,data,storeName,isAdmin=false
+let key,vault,data,storeName,initialDays,isAdmin=false
 async function readDay(d){
  const b=bytes(vault.days[d])
  return JSON.parse(dec.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},key,b.slice(12))))
@@ -15,6 +15,7 @@ $('login').onsubmit=async e=>{
  const admin=username==='adminmatching6400'
  if(!admin&&username!=='viewer6400')throw Error()
  vault=await (await fetch('reports.json?v=5')).json()
+ initialDays={...vault.days}
  const access=admin?vault:vault.viewer
  const salt=bytes(access.salt), base=await crypto.subtle.importKey('raw',enc.encode($('pass').value),'PBKDF2',false,['deriveKey'])
  const wrapping=await crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:600000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])
@@ -28,8 +29,8 @@ $('login').onsubmit=async e=>{
  for(const d in local)if(!vault.days[d]||local[d].time>(vault.times?.[d]||0))vault.days[d]=local[d].value
  vault.times={...vault.times}
  for(const d in local)vault.times[d]=Math.max(vault.times[d]||0,local[d].time)
- await refresh()
  isAdmin=admin
+ await refresh()
  for(const id of ['restore','backup','importPanel'])$(id).hidden=!admin
  $('role').textContent=admin?'Admin':'Viewer'
  $('panel').hidden=false;$('logout').hidden=false;$('login').hidden=true;$('login').reset()
@@ -56,7 +57,12 @@ async function refresh(selected){
  await change()
 }
 async function change(){
- data=await readDay($('day').value)
+ const date=$('day').value
+ data=await readDay(date)
+ const removed=JSON.parse(localStorage.getItem(storeName+'-last-deleted')||'null')
+ $('undoDay').hidden=!isAdmin||!removed||!!vault.days[removed.date]
+ if(removed)$('undoDay').textContent='Pulihkan laporan '+removed.date
+ $('removeDay').hidden=!isAdmin||!!initialDays[date]||!vault.times[date]
  const areas=new Map(data.a.map(a=>[a[0].slice(0,4),a[2]]))
  $('area').replaceChildren(new Option('Semua kabupaten/kota',''),
   ...Array.from(areas.keys()).sort().map(code=>new Option(code+' - '+areas.get(code),code)))
@@ -292,3 +298,33 @@ for(const button of views)button.onclick=()=>{
 }
 $('timeline').onclick=()=>$('historyDialog').showModal()
 $('closeHistory').onclick=()=>$('historyDialog').close()
+
+$('removeDay').onclick=async()=>{
+ const d=$('day').value
+ if(!isAdmin||initialDays[d]||!vault.times[d])return
+ const local=JSON.parse(localStorage.getItem(storeName)||'{}')
+ if(local[d]?.value!==vault.days[d])return alert('Data berubah. Masuk ulang untuk memperbarui riwayat.')
+ if(!confirm('Hapus laporan '+d+' dari browser ini? Tanggal lainnya tetap tersimpan.'))return
+ localStorage.setItem(storeName+'-last-deleted',JSON.stringify({date:d,...local[d]}))
+ delete local[d]
+ localStorage.setItem(storeName,JSON.stringify(local))
+ delete vault.days[d]
+ delete vault.times[d]
+ $('q').value=''
+ await refresh()
+}
+
+$('undoDay').onclick=async()=>{
+ if(!isAdmin)return
+ const removed=JSON.parse(localStorage.getItem(storeName+'-last-deleted')||'null')
+ const local=JSON.parse(localStorage.getItem(storeName)||'{}')
+ if(!removed||local[removed.date]||vault.days[removed.date])return
+ const {date,value,time}=removed
+ local[date]={value,time}
+ localStorage.setItem(storeName,JSON.stringify(local))
+ localStorage.removeItem(storeName+'-last-deleted')
+ vault.days[date]=value
+ vault.times[date]=time
+ $('historyDialog').close()
+ await refresh(date)
+}
