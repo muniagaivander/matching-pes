@@ -107,11 +107,11 @@ function render(){
    '<div>'+fmt(n)+' / '+fmt(m)+'</div>'+
    (i?'':'<small>'+Object.keys(groups).length+' operator &middot; '+list.length+' Sub SLS</small>')+'</article>'
  }).join('')
- matchingTable('summaryTable','Operator',groups,list,'Total operator',(first,label,rows,total)=>{
+ matchingTable('summaryTable','Operator',groups,list,'Total operator',(first,label,rows,total,remaining)=>{
   first.textContent=label
   const hint=document.createElement('small')
-  const [target,match,maybe,only]=total
-  hint.textContent='Sisa '+(target-match-maybe-only).toLocaleString('id-ID')+' dari '+target.toLocaleString('id-ID')
+  const [target]=total
+  hint.textContent='Sisa '+remaining.toLocaleString('id-ID')+' dari '+target.toLocaleString('id-ID')
   first.append(hint)
  })
  const t=$('kind').value,rows=[]
@@ -273,14 +273,15 @@ function matchingTable(container,title,groups,subset,totalLabel,drawLabel){
    return r?acc.map((n,i)=>n+r[[2,3,4,5][i]]):acc
   },[0,0,0,0]))
   const total=counts.reduce((a,b)=>a.map((x,i)=>x+b[i]))
-  const line=[code===undefined?totalLabel:isGeo?rows[0][[2,9,3,4][code.length===16?3:trail.length]]||districts[code]||code:code,isGeo?code:total[0]-total[1]-total[2]-total[3]]
+  const remaining=isGeo?null:total[0]-types.reduce((done,t)=>done+sum(data,rows,t)[3],0)
+  const line=[code===undefined?totalLabel:isGeo?rows[0][[2,9,3,4][code.length===16?3:trail.length]]||districts[code]||code:code,isGeo?code:remaining]
   for(const [target,...values] of [total,...counts]){
    line.push(target)
    for(const n of values)line.push(n,target?n/target:null)
   }
   exported.push(line)
-  if(code===undefined)first.textContent=totalLabel
-  else drawLabel(first,code,rows,total)
+  if(isGeo&&code===undefined)first.textContent=totalLabel
+  else drawLabel(first,code??totalLabel,rows,total,remaining)
   for(const [target,...values] of [total,...counts])for(const n of values){
    const cell=tr.insertCell(),sub=document.createElement('span')
    cell.textContent=target?n.toLocaleString('id-ID'):'–'
