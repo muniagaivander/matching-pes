@@ -33,7 +33,7 @@ function makeExcel(rows,percent){
  const body=rows.map((r,i)=>'<row r="'+(i+1)+'" ht="'+(i?19:(rows[0].length===30?84:54))+'" customHeight="1">'+r.map((v,j)=>{
   const cell='<c r="'+col(j)+(i+1)+'"'
   if(v==null)return ''
-  if(typeof v==='number')return cell+' s="'+(percent.includes(j)?3:2)+'"><v>'+v+'</v></c>'
+  if(typeof v==='number')return cell+' s="'+(percent.includes(j)?3:Number.isInteger(v)?2:4)+'"><v>'+v+'</v></c>'
   return cell+' s="'+(i?0:1)+'" t="inlineStr"><is><t>'+xml(i?v:String(v).replace(" - ","\n"))+'</t></is></c>'
  }).join('')+'</row>').join('')
  const mime='application/vnd.openxmlformats-officedocument.spreadsheetml.'
@@ -42,7 +42,7 @@ function makeExcel(rows,percent){
  '_rels/.rels':links([['officeDocument','xl/workbook.xml']]),
  'xl/workbook.xml':'<workbook xmlns="'+ns+'" xmlns:r="'+rel+'"><sheets><sheet name="Matching PES" sheetId="1" r:id="r0"/></sheets></workbook>',
  'xl/_rels/workbook.xml.rels':links([['worksheet','worksheets/sheet1.xml'],['styles','styles.xml']]),
- 'xl/styles.xml':'<styleSheet xmlns="'+ns+'"><numFmts count="1"><numFmt numFmtId="164" formatCode="0.0%"/></numFmts><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><color rgb="FFFFFFFF"/><sz val="10"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF12565E"/></patternFill></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="4"><xf xfId="0"/><xf xfId="0" fontId="1" fillId="2" applyFill="1" applyFont="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf><xf xfId="0" numFmtId="3" applyNumberFormat="1"/><xf xfId="0" numFmtId="164" applyNumberFormat="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>',
+ 'xl/styles.xml':'<styleSheet xmlns="'+ns+'"><numFmts count="1"><numFmt numFmtId="164" formatCode="0.0%"/></numFmts><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><color rgb="FFFFFFFF"/><sz val="10"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF12565E"/></patternFill></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="5"><xf xfId="0"/><xf xfId="0" fontId="1" fillId="2" applyFill="1" applyFont="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf><xf xfId="0" numFmtId="3" applyNumberFormat="1"/><xf xfId="0" numFmtId="164" applyNumberFormat="1"/><xf xfId="0" numFmtId="4" applyNumberFormat="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>',
  'xl/worksheets/sheet1.xml':'<worksheet xmlns="'+ns+'"><sheetViews><sheetView workbookViewId="0"><pane xSplit="1" ySplit="1" topLeftCell="B2" activePane="bottomRight" state="frozen"/></sheetView></sheetViews><cols>'+cols+'</cols><sheetData>'+body+'</sheetData><autoFilter ref="A1:'+col(rows[0].length-1)+rows.length+'"/></worksheet>'
  })
 }
@@ -52,7 +52,7 @@ function bindExcel(id,rows,percent=[],suffix=''){
  b.onclick=()=>{
   const a=document.createElement('a')
   a.href=URL.createObjectURL(makeExcel(rows,percent))
-  a.download=['PES',b.dataset.title,suffix,$('day').value].filter(Boolean).join('-').replace(/[^a-z0-9_-]+/gi,'-')+'.xlsx'
+  a.download=['PES',b.dataset.title,suffix,id==='estimate'?'':$('day').value].filter(Boolean).join('-').replace(/[^a-z0-9_-]+/gi,'-')+'.xlsx'
   a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
  }
 }

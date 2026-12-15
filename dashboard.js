@@ -2,7 +2,15 @@ const $=id=>document.getElementById(id), types=['Usaha','Keluarga','Individu'], 
 let key,vault,data,storeName,initialDays,isAdmin=false
 async function readDay(d){
  const b=bytes(vault.days[d])
- return JSON.parse(dec.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},key,b.slice(12))))
+ const report=JSON.parse(dec.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},key,b.slice(12))))
+ // The 10 December roster predates the assignment changes in the base workbook.
+ if(d==='2026-12-10'){
+  for(const row of report.a){
+   const names=new Set(types.map(t=>report[t][row[0]]?.[10]?.split(' (')[0].trim()).filter(Boolean))
+   if(names.size===1)row[1]=[...names][0]
+  }
+ }
+ return report
 }
 $('login').onsubmit=async e=>{
  e.preventDefault()
@@ -14,7 +22,7 @@ $('login').onsubmit=async e=>{
  const username=$('user').value.trim()
  const admin=username==='adminmatching6400'
  if(!admin&&username!=='viewer6400')throw Error()
- vault=await (await fetch('reports.json?v=5')).json()
+ vault=await (await fetch('reports.json?v=6')).json()
  initialDays={...vault.days}
  const access=admin?vault:vault.viewer
  const salt=bytes(access.salt), base=await crypto.subtle.importKey('raw',enc.encode($('pass').value),'PBKDF2',false,['deriveKey'])
@@ -46,9 +54,11 @@ async function refresh(selected){
  const days=Object.keys(vault.days).sort().reverse()
  options('day',days);$('day').value=selected||days[0]
  const rows=[]
+ $('estimatePanel').hidden=true
  const history=[['Tanggal',...types.flatMap(t=>[t+' selesai',t+' target',t+' progres'])]]
  for(const d of days){
   const v=await readDay(d),counts=types.map(t=>sum(v,v.a,t))
+  if(d==='2026-12-10'&&!vault.days['2026-12-09'])showEstimate(v)
   rows.push([d,...counts.map(ratio)])
   history.push([d,...counts.flatMap(([n,m])=>[n,m,m?n/m:null])])
  }
@@ -336,4 +346,20 @@ $('undoDay').onclick=async()=>{
  vault.times[date]=time
  $('historyDialog').close()
  await refresh(date)
+}
+
+function showEstimate(report){
+ const groups=Object.groupBy(report.a,a=>a[1])
+ function result(name,list){
+  const stats=types.map(t=>sum(report,list,t))
+  const actual=stats.reduce((n,r)=>n+r[3],0)
+  const target=stats.reduce((n,r)=>n+r[2],0)
+  return [name,...stats.map(r=>r[3]/2),actual/2,actual,target,target?actual/2/target:null]
+ }
+ const rows=Object.keys(groups).sort().map(name=>result(name,groups[name]))
+ rows.push(result('Total',report.a))
+ const headers=['Operator',...types.map(t=>t+' estimasi 09/12/2026'),'Estimasi 09/12 (50%)','Aktual 10/12','Target','Progres estimasi']
+ table('estimate',headers,rows.map(row=>row.map((x,i)=>i===7?pct([row[4],row[6]]):x.toLocaleString('id-ID'))))
+ bindExcel('estimate',[headers,...rows],[7])
+ $('estimatePanel').hidden=false
 }
