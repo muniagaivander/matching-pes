@@ -391,3 +391,125 @@ function showEstimate(rows){
  $('simTotal').textContent=formatted.at(-1)[4]+' / '+formatted.at(-1)[6]+' muatan ('+pct([total[4],total[6]])+')'
  $('estimatePanel').hidden=false
 }
+
+// Word report, Lampiran 3. Keep the simulation separate from actual observations.
+function reportDate(day){
+ const [year,month,date]=day.split('-')
+ return Number(date)+'-'+month+'-'+year
+}
+const wordTypes=['Usaha','Individu','Keluarga']
+const simDate='2026-12-09'
+const isEstimate=d=>d===simDate&&!vault.days[d]
+const wordNum=n=>n.toLocaleString('id-ID',{maximumFractionDigits:2})
+const wordPct=(n,d)=>d?(100*n/d).toLocaleString('id-ID',{minimumFractionDigits:2,maximumFractionDigits:2})+'%':'–'
+function xmlText(value){
+ return String(value).replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g,'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
+}
+function paragraph(text,size=18,bold=false,color='17384C',align='left',pad=0,breakPage=false){
+ return '<w:p><w:pPr>'+(breakPage?'<w:pageBreakBefore/>':'')+'<w:spacing w:before="0" w:after="'+pad+'"/><w:jc w:val="'+align+'"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri"/>'+(bold?'<w:b/>':'')+'<w:color w:val="'+color+'"/><w:sz w:val="'+size+'"/></w:rPr><w:t xml:space="preserve">'+xmlText(text)+'</w:t></w:r></w:p>'
+}
+function wordTable(widths,labels,base,rows){
+ const width=widths.reduce((n,x)=>n+x,0)
+ const borders=['top','bottom','left','right','insideH','insideV'].map(x=>'<w:'+x+' w:val="single" w:sz="4" w:color="B5CAD2"/>').join('')
+ let out='<w:tbl><w:tblPr><w:tblW w:w="'+width+'" w:type="dxa"/><w:tblBorders>'+borders+'</w:tblBorders><w:tblLayout w:type="fixed"/><w:tblCellMar>'+['top','left','bottom','right'].map(x=>'<w:'+x+' w:w="36" w:type="dxa"/>').join('')+'</w:tblCellMar></w:tblPr><w:tblGrid>'+widths.map(w=>'<w:gridCol w:w="'+w+'"/>').join('')+'</w:tblGrid>'
+ function row(values,level,index){
+  let j=0
+  out+='<w:tr><w:trPr><w:cantSplit/>'+(level?'<w:tblHeader/>':'')+'</w:trPr>'
+  for(const value of values){
+   const span=level===1&&j>=base?2:1
+   const w=widths[j]+(span===2?widths[j+1]:0)
+   const merged=level&&j<base
+   const bg=level?(level===1||merged?'163E54':'176B68'):(index%2?'EFF5F7':'FFFFFF')
+   out+='<w:tc><w:tcPr><w:tcW w:w="'+w+'" w:type="dxa"/>'+(span===2?'<w:gridSpan w:val="2"/>':'')+(merged?'<w:vMerge w:val="'+(level===1?'restart':'continue')+'"/>':'')+'<w:shd w:fill="'+bg+'"/><w:vAlign w:val="center"/></w:tcPr>'
+   out+=paragraph(value,base===3?(level===2?13:15):17,!!level,level?'FFFFFF':'17384C',level||j<2?'center':'right')+'</w:tc>'
+   j+=span
+  }
+  out+='</w:tr>'
+ }
+ row(labels,1)
+ row(widths.map((_,j)=>j<base?'':(j-base)%2?'Persentase':'Jumlah'),2)
+ rows.forEach((values,i)=>row(values,0,i))
+ return out+'</w:tbl>'
+}
+function dailyDoc(name,days,area){
+ let body='',pages=0
+ for(const [d,report] of days){
+  const sim=isEstimate(d),date=reportDate(d)
+  const assigned=report.a.filter(a=>a[1]===name&&a[0].startsWith(area)).sort((a,b)=>a[0].localeCompare(b[0]))
+  if(!assigned.length)continue
+  for(const type of wordTypes){
+   let tasks=0,finished=0,units=0,target=0
+   const rows=[]
+   for(const [id] of assigned){
+    const r=report[type][id]
+    if(!r)continue
+    const item=sim?r:{tasks:r[0],finished:r[1],units:r[2]*r[1],target:r[2],counts:r.slice(3,10),seBase:r[3]+r[4]+r[6]}
+    tasks+=item.tasks;finished+=item.finished;units+=item.units;target+=item.target
+    rows.push([date,id,wordNum(item.target),...item.counts.flatMap((n,i)=>[wordNum(n),wordPct(n,i===3?item.seBase:item.target)])])
+   }
+   body+=paragraph('Lampiran 3. Laporan Matching Clerical (Harian)',25,true,'163E54','left',60,pages++>0)
+   body+=paragraph(name+'   |   '+date+'   |   '+(area?area+' · '+assigned[0][2]:'Kalimantan Timur')+'   |   '+(sim?'SIMULASI 50% — BUKAN DATA AKTUAL':'AKTUAL'),20,true,sim?'A64913':'176B68','left',130)
+   body+=paragraph('Matching Clerical '+type,22,true,'163E54','left',80)
+   if(sim)body+=paragraph('Simulasi dari laporan 10-12-2026. Jumlah hasil dan penyelesaian dikalikan 50%, target tetap. Angka pecahan adalah estimasi, bukan status penyelesaian aktual.',17,true,'994412','left',100)
+   const labels=['Tanggal','SubSLS','Target '+type+' Matching','Match','Mungkin Match','Hanya ada di PES','Hanya ada di SE',type==='Usaha'?'Belum Clerical':'Menunggu Review','Approved','Rejected']
+   const widths=[1010,1760,930,...Array(7).fill([690,920]).flat()]
+   body+=wordTable(widths,labels,3,rows.length?rows:[[date,'Tidak dilaporkan',...Array(15).fill('–')]])
+   body+=paragraph('Muatan selesai clerical'+(sim?' (estimasi)':'')+'    '+wordNum(units)+' / '+wordNum(target)+'    ('+wordPct(units,target)+')',18,true,'176B68','left',110)
+   body+=wordTable([1650,1650,1480,1700,1480,1700],['Tanggal','Target SubSLS','Selesai Clerical','Belum Selesai'],2,[[date,wordNum(tasks),wordNum(finished),wordPct(finished,tasks),wordNum(tasks-finished),wordPct(tasks-finished,tasks)]])
+   body+=paragraph('Persentase Hanya ada di SE memakai basis SE. Kolom lain memakai target PES. Tanda – menunjukkan tidak ada dasar perhitungan.',16,false,'486373','left',40)
+  }
+ }
+ if(!pages)return null
+ const mime='application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+ return workbookZip({
+ '[Content_Types].xml':'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Override PartName="/word/document.xml" ContentType="'+mime+'.main+xml"/></Types>',
+ '_rels/.rels':'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>',
+ 'word/document.xml':'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>'+body+'<w:sectPr><w:pgSz w:w="16838" w:h="11906" w:orient="landscape"/><w:pgMar w:top="700" w:right="840" w:bottom="700" w:left="840" w:header="320" w:footer="320" w:gutter="0"/></w:sectPr></w:body></w:document>'
+ },mime)
+}
+let dailyScope
+function openDaily(){
+ const d=$('day').value,sim=isEstimate(d)
+ const area=sim?'':$('area').value
+ const search=sim?'':$('q').value.trim().toLowerCase()
+ const report=sim?simulation.details:data
+ const names=[...new Set(report.a.filter(a=>a[0].startsWith(area)&&a[1].toLowerCase().includes(search)).map(a=>a[1]))].sort()
+ dailyScope={area,names}
+ $('dailyScope').textContent=area?'Wilayah '+$('area').selectedOptions[0].text:'Semua kabupaten/kota'
+ $('dailyWho').replaceChildren(...names.map(n=>new Option(n,n)))
+ if(names.length>1)$('dailyWho').add(new Option('Semua operator ('+names.length+')',''),0)
+ $('dailyWho').selectedIndex=0
+ const days=Object.keys(vault.days)
+ if(simulation?.details&&!days.includes(simDate))days.push(simDate)
+ $('dailyWhen').replaceChildren(...days.sort().reverse().map(x=>new Option(reportDate(x)+(isEstimate(x)?' (Simulasi)':''),x)))
+ $('dailyWhen').add(new Option('Semua tanggal','all'))
+ $('dailyWhen').value=d
+ $('dailyMessage').textContent=names.length?'':'Tidak ada petugas yang sesuai dengan filter.'
+ $('downloadDaily').disabled=!names.length
+ $('dailyDialog').showModal()
+}
+$('openDaily').onclick=$('simDaily').onclick=openDaily
+$('cancelDaily').onclick=()=>$('dailyDialog').close()
+$('downloadDaily').onclick=async()=>{
+ const {area,names}=dailyScope
+ const who=$('dailyWho').value,when=$('dailyWhen').value
+ const selected=who?[who]:names
+ const dates=Array.from($('dailyWhen').options,x=>x.value).filter(d=>d!=='all'&&(when==='all'||d===when)).sort()
+ $('downloadDaily').disabled=true
+ try{
+  const days=await Promise.all(dates.map(async d=>[d,isEstimate(d)?simulation.details:await readDay(d)]))
+  const docs={},suffix=when==='all'?'Semua-tanggal':reportDate(when)+(isEstimate(when)?'-SIMULASI':'')
+  for(const name of selected){
+   const doc=dailyDoc(name,days,area)
+   if(doc)docs['LK-'+name.replace(/[^a-zA-Z0-9.-]+/g,'-')+'-'+suffix+'.docx']=new Uint8Array(await doc.arrayBuffer())
+  }
+  const keys=Object.keys(docs)
+  if(!keys.length)throw Error('Tidak ada penugasan untuk periode dan wilayah ini.')
+  const a=document.createElement('a')
+  a.download=keys.length===1?keys[0]:'LK-Matching-'+suffix+'.zip'
+  const file=keys.length===1?new Blob([docs[keys[0]]],{type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'}):workbookZip(docs,'application/zip')
+  a.href=URL.createObjectURL(file);a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+  $('dailyMessage').textContent=keys.length+' laporan dibuat.'
+ }catch(e){$('dailyMessage').textContent=e.message}
+ finally{$('downloadDaily').disabled=false}
+}

@@ -1,10 +1,10 @@
 // Minimal XLSX writer. All parts are generated in memory and stored in a ZIP.
-function workbookZip(parts){
+function workbookZip(parts,mime='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'){
  const files=[],dir=[]
  let offset=0,size=0
  const u16=n=>[n&255,n>>>8&255],u32=n=>[...u16(n),...u16(n>>>16)]
  for(const [path,xml] of Object.entries(parts)){
-  const name=enc.encode(path),body=enc.encode(xml)
+  const name=enc.encode(path),body=xml instanceof Uint8Array?xml:enc.encode(xml)
   let crc=-1
   for(const byte of body){
    crc^=byte
@@ -16,7 +16,7 @@ function workbookZip(parts){
   files.push(head,body);dir.push(entry);size+=entry.length;offset+=head.length+body.length
  }
  const end=new Uint8Array([80,75,5,6,0,0,0,0,...u16(dir.length),...u16(dir.length),...u32(size),...u32(offset),0,0])
- return new Blob([...files,...dir,end],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})
+ return new Blob([...files,...dir,end],{type:mime})
 }
 function makeExcel(rows,percent){
  const ns='http://schemas.openxmlformats.org/spreadsheetml/2006/main'
