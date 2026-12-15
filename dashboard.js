@@ -432,34 +432,38 @@ function wordTable(widths,labels,base,rows){
  return out+'</w:tbl>'
 }
 function dailyDoc(name,days,area){
- let body='',pages=0
- for(const [d,report] of days){
-  const sim=isEstimate(d),date=reportDate(d)
-  const assigned=report.a.filter(a=>a[1]===name&&a[0].startsWith(area)).sort((a,b)=>a[0].localeCompare(b[0]))
-  if(!assigned.length)continue
-  for(const type of wordTypes){
-   let tasks=0,finished=0,units=0,target=0
-   const rows=[]
+ const period=days.map(([day,report])=>({
+  day,report,date:reportDate(day),
+  assigned:report.a.filter(a=>a[1]===name&&a[0].startsWith(area)).sort((a,b)=>a[0].localeCompare(b[0]))
+ })).filter(x=>x.assigned.length)
+ if(!period.length)return null
+ const range=period.length===1?period[0].date:period[0].date+' sampai '+period.at(-1).date
+ const location=area?area+' - '+period[0].assigned[0][2]:'Kalimantan Timur'
+ let body=paragraph('Lampiran 3. Laporan Matching Clerical (Harian)',25,true,'163E54','left',60)
+ body+=paragraph(name+'   |   '+range+'   |   '+location,20,true,'176B68','left',130)
+ for(const type of wordTypes){
+  const rows=[],summary=[]
+  for(const {day,report,date,assigned} of period){
+   let tasks=0,finished=0
+   const start=rows.length
    for(const [id] of assigned){
     const r=report[type][id]
     if(!r)continue
-    const item=sim?r:{tasks:r[0],finished:r[1],units:r[2]*r[1],target:r[2],counts:r.slice(3,10),seBase:r[3]+r[4]+r[6]}
-    tasks+=item.tasks;finished+=item.finished;units+=item.units;target+=item.target
+    const item=isEstimate(day)?r:{tasks:r[0],finished:r[1],target:r[2],counts:r.slice(3,10),seBase:r[3]+r[4]+r[6]}
+    tasks+=item.tasks
+    finished+=item.finished
     rows.push([date,id,wordNum(item.target),...item.counts.flatMap((n,i)=>[wordNum(n),wordPct(n,i===3?item.seBase:item.target)])])
    }
-   body+=paragraph('Lampiran 3. Laporan Matching Clerical (Harian)',25,true,'163E54','left',60,pages++>0)
-   body+=paragraph(name+'   |   '+date+'   |   '+(area?area+' · '+assigned[0][2]:'Kalimantan Timur')+'   |   '+(sim?'SIMULASI 50% — BUKAN DATA AKTUAL':'AKTUAL'),20,true,sim?'A64913':'176B68','left',130)
-   body+=paragraph('Matching Clerical '+type,22,true,'163E54','left',80)
-   if(sim)body+=paragraph('Simulasi dari laporan 10-12-2026. Jumlah hasil dan penyelesaian dikalikan 50%, target tetap. Angka pecahan adalah estimasi, bukan status penyelesaian aktual.',17,true,'994412','left',100)
-   const labels=['Tanggal','SubSLS','Target '+type+' Matching','Match','Mungkin Match','Hanya ada di PES','Hanya ada di SE',type==='Usaha'?'Belum Clerical':'Menunggu Review','Approved','Rejected']
-   const widths=[1010,1760,930,...Array(7).fill([690,920]).flat()]
-   body+=wordTable(widths,labels,3,rows.length?rows:[[date,'Tidak dilaporkan',...Array(15).fill('–')]])
-   body+=paragraph('Muatan selesai clerical'+(sim?' (estimasi)':'')+'    '+wordNum(units)+' / '+wordNum(target)+'    ('+wordPct(units,target)+')',18,true,'176B68','left',110)
-   body+=wordTable([1650,1650,1480,1700,1480,1700],['Tanggal','Target SubSLS','Selesai Clerical','Belum Selesai'],2,[[date,wordNum(tasks),wordNum(finished),wordPct(finished,tasks),wordNum(tasks-finished),wordPct(tasks-finished,tasks)]])
-   body+=paragraph('Persentase Hanya ada di SE memakai basis SE. Kolom lain memakai target PES. Tanda – menunjukkan tidak ada dasar perhitungan.',16,false,'486373','left',40)
+   if(rows.length===start)rows.push([date,'Tidak dilaporkan',...Array(15).fill('–')])
+   summary.push([date,wordNum(tasks),wordNum(finished),wordPct(finished,tasks),wordNum(tasks-finished),wordPct(tasks-finished,tasks)])
   }
+  body+=paragraph('Matching Clerical '+type,22,true,'163E54','left',80,type!==wordTypes[0])
+  const labels=['Tanggal','SubSLS','Target '+type+' Matching','Match','Mungkin Match','Hanya ada di PES','Hanya ada di SE',type==='Usaha'?'Belum Clerical':'Menunggu Review','Approved','Rejected']
+  body+=wordTable([1010,1760,930,...Array(7).fill([690,920]).flat()],labels,3,rows)
+  body+=paragraph('Penyelesaian clerical '+type.toLowerCase()+' per tanggal',18,true,'176B68','left',80).replace('<w:pPr>','<w:pPr><w:keepNext/><w:keepLines/>')
+  body+=wordTable([1650,1650,1480,1700,1480,1700],['Tanggal','Target SubSLS','Selesai Clerical','Belum Selesai'],2,summary)
  }
- if(!pages)return null
+ if(period.some(x=>isEstimate(x.day)))body+=paragraph('Catatan sumber: Angka 9-12-2026 diperkirakan dari 50% capaian 10-12-2026 dengan target yang sama.',17,false,'486373','left',40)
  const mime='application/vnd.openxmlformats-officedocument.wordprocessingml.document'
  return workbookZip({
  '[Content_Types].xml':'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Override PartName="/word/document.xml" ContentType="'+mime+'.main+xml"/></Types>',
@@ -483,7 +487,7 @@ function openDaily(){
  if(simulation?.details&&!days.includes(simDate))days.push(simDate)
  $('dailyWhen').replaceChildren(...days.sort().reverse().map(x=>new Option(reportDate(x)+(isEstimate(x)?' (Simulasi)':''),x)))
  $('dailyWhen').add(new Option('Semua tanggal','all'))
- $('dailyWhen').value=d
+ $('dailyWhen').value='all'
  $('dailyMessage').textContent=names.length?'':'Tidak ada petugas yang sesuai dengan filter.'
  $('downloadDaily').disabled=!names.length
  $('dailyDialog').showModal()
@@ -498,7 +502,7 @@ $('downloadDaily').onclick=async()=>{
  $('downloadDaily').disabled=true
  try{
   const days=await Promise.all(dates.map(async d=>[d,isEstimate(d)?simulation.details:await readDay(d)]))
-  const docs={},suffix=when==='all'?'Semua-tanggal':reportDate(when)+(isEstimate(when)?'-SIMULASI':'')
+  const docs={},suffix=when==='all'?'Semua-tanggal':reportDate(when)
   for(const name of selected){
    const doc=dailyDoc(name,days,area)
    if(doc)docs['LK-'+name.replace(/[^a-zA-Z0-9.-]+/g,'-')+'-'+suffix+'.docx']=new Uint8Array(await doc.arrayBuffer())
