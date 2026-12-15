@@ -70,9 +70,17 @@ async function change(){
 }
 $('day').onchange=change
 function sum(v,list,t){
- let n=0,m=0,u=0,classified=0
- for(const [id] of list){const r=v[t][id];if(r){n+=r[1];m+=r[0];u+=r[2];classified+=r[3]+r[4]+r[5]}}
- return [n,m,u,classified]
+ let finished=0,tasks=0,target=0,completedUnits=0
+ for(const [id] of list){
+  const r=v[t][id]
+  if(!r)continue
+  const [taskTarget,clericalDone,units]=r
+  finished+=clericalDone
+  tasks+=taskTarget
+  target+=units
+  if(clericalDone===1)completedUnits+=units
+ }
+ return [finished,tasks,target,completedUnits]
 }
 const pct=([n,m])=>m?(100*n/m).toLocaleString('id-ID',{maximumFractionDigits:1})+'%':'–',ratio=x=>x[0]+' / '+x[1]+'  ·  '+pct(x)
 function table(id,headers,rows){
@@ -94,7 +102,7 @@ function render(){
   const title=types[i-1]||'Semua pekerjaan'
   return '<article class="'+(i?'':'hero')+'"><b>'+title+'</b>'+
    '<strong>'+pct([done,target])+'</strong><div class="units">'+fmt(done)+' / '+fmt(target)+'</div>'+
-   '<div>Muatan terklasifikasi</div><progress aria-label="Muatan '+title+'" value="'+done+'" max="'+(target||1)+'"></progress>'+
+   '<div>Muatan selesai clerical</div><progress aria-label="Muatan selesai clerical '+title+'" value="'+done+'" max="'+(target||1)+'"></progress>'+
    '<div class="slsStat"><span>'+(i?'Sub SLS':'Tugas Sub SLS')+' selesai</span><b>'+pct([n,m])+'</b></div>'+
    '<div>'+fmt(n)+' / '+fmt(m)+'</div>'+
    (i?'':'<small>'+Object.keys(groups).length+' operator &middot; '+list.length+' Sub SLS</small>')+'</article>'
