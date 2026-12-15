@@ -90,7 +90,10 @@ async function refresh(selected){
  options('day',days);$('day').value=selected||days[0]
  const rows=[]
  $('estimatePanel').hidden=true
- if(simulation&&!vault.days['2026-12-09'])showEstimate(simulation.rows)
+ if(simulation&&!vault.days['2026-12-09']){
+  $('day').add(new Option('2026-12-09 (Simulasi)','2026-12-09'))
+  showEstimate(simulation.rows)
+ }
  const history=[['Tanggal',...types.flatMap(t=>[t+' selesai',t+' target',t+' progres'])]]
  for(const d of days){
   const v=await readDay(d),counts=types.map(t=>sum(v,v.a,t))
@@ -103,7 +106,17 @@ async function refresh(selected){
 }
 async function change(){
  const date=$('day').value
- data=await readDay(date)
+ const simulated=date==='2026-12-09'&&!vault.days[date]&&!!simulation
+ $('panel').classList.toggle('simulating',simulated)
+ $('actualDay').hidden=simulated
+ $('simDay').hidden=!simulated
+ if(simulated){
+  $('removeDay').hidden=true
+  return
+ }
+ const report=await readDay(date)
+ if(date!==$('day').value)return
+ data=report
  const removed=records.filter(r=>r.archived&&r.kind==='actual').sort((a,b)=>b.updated_at.localeCompare(a.updated_at))[0]
  $('undoDay').hidden=!isAdmin||!removed
  if(removed){
@@ -369,7 +382,12 @@ $('undoDay').onclick=async()=>{
 }
 function showEstimate(rows){
  const headers=['Operator',...types.map(t=>t+' estimasi 09/12/2026'),'Estimasi 09/12 (50%)','Aktual 10/12','Target','Progres estimasi']
- table('estimate',headers,rows.map(row=>row.map((x,i)=>i===7?pct([row[4],row[6]]):x.toLocaleString('id-ID'))))
- bindExcel('estimate',[headers,...rows],[7])
+ const formatted=rows.map(row=>row.map((x,i)=>i===7?pct([row[4],row[6]]):x.toLocaleString('id-ID')))
+ for(const id of ['estimate','simRows']){
+  table(id,headers,formatted)
+  bindExcel(id,[headers,...rows],[7])
+ }
+ const total=rows.at(-1)
+ $('simTotal').textContent=formatted.at(-1)[4]+' / '+formatted.at(-1)[6]+' muatan ('+pct([total[4],total[6]])+')'
  $('estimatePanel').hidden=false
 }
