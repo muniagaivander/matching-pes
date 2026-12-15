@@ -1,8 +1,45 @@
 const $=id=>document.getElementById(id), types=['Usaha','Keluarga','Individu'], enc=new TextEncoder(), dec=new TextDecoder(), bytes=s=>Uint8Array.from(atob(s),x=>x.charCodeAt(0))
-let key,vault,data,storeName,initialDays,isAdmin=false
+let key,vault,data,proof,isAdmin=false,records=[],simulation,busy=false
+async function unpack(payload){
+ const b=bytes(payload)
+ return JSON.parse(dec.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},key,b.slice(12))))
+}
+function actual(day,fields){
+ const rev=records.find(x=>x.kind==='actual'&&x.day===day)?.rev||0
+ return {day,kind:'actual',rev,...fields}
+}
+async function sync(changes=[],selected){
+ if(busy)throw Error('Sinkronisasi masih berjalan.')
+ busy=true
+ $('sync').disabled=true
+ try{
+ const response=await fetch('https://cmscncbbwzqxmcohlcfd.supabase.co/rest/v1/rpc/matching_pes_sync',{
+  method:'POST',cache:'no-store',signal:AbortSignal.timeout(30000),
+  headers:{apikey:'sb_publishable_OnSSUkto0zW0B8_YFkGtCQ__0K4XDFY','Content-Type':'application/json'},
+  body:JSON.stringify({proof,changes})
+ })
+ if(!response.ok)throw Error('Gagal menyimpan atau membaca Supabase. Muat ulang data sebelum mencoba lagi.')
+ const next=await response.json(),days={},times={}
+ let estimate=null
+ for(const r of next){
+  if(r.archived)continue
+  if(r.kind==='simulation'){estimate=await unpack(r.payload);continue}
+  days[r.day]=r.payload
+  times[r.day]=Date.parse(r.updated_at)
+ }
+ if(!Object.keys(days).length)throw Error('Tidak ada laporan aktual.')
+ records=next;simulation=estimate;vault.days=days;vault.times=times
+ vault.simulation=next.find(r=>r.kind==='simulation'&&!r.archived)?.payload
+ await refresh(days[selected]?selected:undefined)
+ $('cloud').textContent='Supabase · Terakhir dimuat '+new Date().toLocaleTimeString('id-ID')
+ }catch(e){
+ $('cloud').textContent='Sinkronisasi gagal. Muat ulang data untuk memeriksa perubahan.'
+ throw e
+ }finally{busy=false;$('sync').disabled=false}
+}
+$('sync').onclick=()=>sync().catch(e=>alert(e.message))
 async function readDay(d){
- const b=bytes(vault.days[d])
- const report=JSON.parse(dec.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},key,b.slice(12))))
+ const report=await unpack(vault.days[d])
  // The 10 December roster predates the assignment changes in the base workbook.
  if(d==='2026-12-10'){
   for(const row of report.a){
@@ -23,7 +60,6 @@ $('login').onsubmit=async e=>{
  const admin=username==='adminmatching6400'
  if(!admin&&username!=='viewer6400')throw Error()
  vault=await (await fetch('reports.json?v=6')).json()
- initialDays={...vault.days}
  const access=admin?vault:vault.viewer
  const salt=bytes(access.salt), base=await crypto.subtle.importKey('raw',enc.encode($('pass').value),'PBKDF2',false,['deriveKey'])
  const wrapping=await crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:600000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])
@@ -32,13 +68,12 @@ $('login').onsubmit=async e=>{
  key=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,admin?['encrypt','decrypt']:['decrypt'])
  const geoBytes=bytes(vault.districts)
  districts=JSON.parse(dec.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:geoBytes.slice(0,12)},key,geoBytes.slice(12))))
- storeName=vault.store
- const local=JSON.parse(localStorage.getItem(storeName)||'{}')
- for(const d in local)if(!vault.days[d]||local[d].time>(vault.times?.[d]||0))vault.days[d]=local[d].value
- vault.times={...vault.times}
- for(const d in local)vault.times[d]=Math.max(vault.times[d]||0,local[d].time)
+ const role=admin?'admin':'viewer'
+ const authKey=await crypto.subtle.importKey('raw',enc.encode($('pass').value),'PBKDF2',false,['deriveBits'])
+ const bits=await crypto.subtle.deriveBits({name:'PBKDF2',salt:enc.encode('matching-pes-6400-v1-'+role),iterations:600000,hash:'SHA-256'},authKey,256)
+ proof=Array.from(new Uint8Array(bits),x=>x.toString(16).padStart(2,'0')).join('')
  isAdmin=admin
- await refresh()
+ await sync()
  for(const id of ['restore','backup','importPanel'])$(id).hidden=!admin
  $('role').textContent=admin?'Admin':'Viewer'
  $('panel').hidden=false;$('logout').hidden=false;$('login').hidden=true;$('login').reset()
@@ -55,10 +90,10 @@ async function refresh(selected){
  options('day',days);$('day').value=selected||days[0]
  const rows=[]
  $('estimatePanel').hidden=true
+ if(simulation&&!vault.days['2026-12-09'])showEstimate(simulation.rows)
  const history=[['Tanggal',...types.flatMap(t=>[t+' selesai',t+' target',t+' progres'])]]
  for(const d of days){
   const v=await readDay(d),counts=types.map(t=>sum(v,v.a,t))
-  if(d==='2026-12-10'&&!vault.days['2026-12-09'])showEstimate(v)
   rows.push([d,...counts.map(ratio)])
   history.push([d,...counts.flatMap(([n,m])=>[n,m,m?n/m:null])])
  }
@@ -69,10 +104,13 @@ async function refresh(selected){
 async function change(){
  const date=$('day').value
  data=await readDay(date)
- const removed=JSON.parse(localStorage.getItem(storeName+'-last-deleted')||'null')
- $('undoDay').hidden=!isAdmin||!removed||!!vault.days[removed.date]
- if(removed)$('undoDay').textContent='Pulihkan laporan '+removed.date
- $('removeDay').hidden=!isAdmin||!!initialDays[date]||!vault.times[date]
+ const removed=records.filter(r=>r.archived&&r.kind==='actual').sort((a,b)=>b.updated_at.localeCompare(a.updated_at))[0]
+ $('undoDay').hidden=!isAdmin||!removed
+ if(removed){
+  $('undoDay').textContent='Pulihkan laporan '+removed.day
+  $('undoDay').dataset.day=removed.day
+ }
+ $('removeDay').hidden=!isAdmin||Object.keys(vault.days).length<=1
  const areas=new Map(data.a.map(a=>[a[0].slice(0,4),a[2]]))
  $('area').replaceChildren(new Option('Semua kabupaten/kota',''),
   ...Array.from(areas.keys()).sort().map(code=>new Option(code+' - '+areas.get(code),code)))
@@ -191,13 +229,12 @@ $('save').onclick=async()=>{
  if(!v[t])throw Error('Laporan '+t+' belum dipilih.')
  if(Object.keys(v[t]).some(id=>!ids.has(id)))throw Error('Ada Sub SLS baru. Sertakan alokasi terbaru.')
  }
- if(vault.days[d]&&!confirm('Ganti laporan '+d+'?'))return
+ if(vault.days[d]&&!confirm('Ganti laporan '+d+' di Supabase untuk semua pengguna?'))return
  const iv=crypto.getRandomValues(new Uint8Array(12)),b=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,enc.encode(JSON.stringify(v))))
  let str='';for(const x of [...iv,...b])str+=String.fromCharCode(x)
- const value=btoa(str),time=Date.now(),local=JSON.parse(localStorage.getItem(storeName)||'{}')
- local[d]={value,time};localStorage.setItem(storeName,JSON.stringify(local))
- vault.days[d]=value;vault.times[d]=time;$('files').value='';$('q').value='';await refresh(d)
- alert('Laporan tersimpan. Unduh cadangan terbaru.')
+ await sync([actual(d,{payload:btoa(str)})],d)
+ $('files').value='';$('q').value='';render()
+ alert('Laporan '+d+' tersimpan di Supabase.')
  }catch(e){alert(e.message)}
 }
 
@@ -206,7 +243,7 @@ $('archive').onchange=async()=>{
  if(!isAdmin)return
  try{
  const imported=JSON.parse(await $('archive').files[0].text())
- const local=JSON.parse(localStorage.getItem(storeName)||'{}')
+ const changes=[]
  const days=Object.keys(imported.days)
  if(!days.length)throw Error()
  for(const d of days){
@@ -214,12 +251,12 @@ $('archive').onchange=async()=>{
  const b=bytes(imported.days[d])
  const record=JSON.parse(dec.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},key,b.slice(12))))
  if(!record.a||!types.every(t=>record[t]))throw Error()
- local[d]={value:imported.days[d],time:Date.now()}
+ changes.push(actual(d,{payload:imported.days[d]}))
  }
- if(!confirm('Pulihkan '+days.length+' tanggal? Laporan pada tanggal yang sama akan diganti.'))return
- localStorage.setItem(storeName,JSON.stringify(local))
- location.reload()
- }catch{alert('Cadangan tidak cocok atau penyimpanan penuh.')}
+ if(!confirm('Pulihkan '+days.length+' laporan aktual ke Supabase untuk semua pengguna? Tanggal yang sama akan diganti.'))return
+ await sync(changes)
+ alert('Cadangan laporan aktual dipulihkan ke Supabase.')
+ }catch{alert('Periksa cadangan dan koneksi Supabase. Muat ulang untuk memastikan hasil.')}
  finally{$('archive').value=''}
 }
 
@@ -320,44 +357,17 @@ $('closeHistory').onclick=()=>$('historyDialog').close()
 
 $('removeDay').onclick=async()=>{
  const d=$('day').value
- if(!isAdmin||initialDays[d]||!vault.times[d])return
- const local=JSON.parse(localStorage.getItem(storeName)||'{}')
- if(local[d]?.value!==vault.days[d])return alert('Data berubah. Masuk ulang untuk memperbarui riwayat.')
- if(!confirm('Hapus laporan '+d+' dari browser ini? Tanggal lainnya tetap tersimpan.'))return
- localStorage.setItem(storeName+'-last-deleted',JSON.stringify({date:d,...local[d]}))
- delete local[d]
- localStorage.setItem(storeName,JSON.stringify(local))
- delete vault.days[d]
- delete vault.times[d]
- $('q').value=''
- await refresh()
+ if(!isAdmin||Object.keys(vault.days).length<=1)return
+ if(!confirm('Arsipkan laporan '+d+' di Supabase untuk semua pengguna? Bisa dipulihkan dari Riwayat.'))return
+ try{await sync([actual(d,{archived:true})])}catch(e){alert(e.message)}
 }
-
 $('undoDay').onclick=async()=>{
  if(!isAdmin)return
- const removed=JSON.parse(localStorage.getItem(storeName+'-last-deleted')||'null')
- const local=JSON.parse(localStorage.getItem(storeName)||'{}')
- if(!removed||local[removed.date]||vault.days[removed.date])return
- const {date,value,time}=removed
- local[date]={value,time}
- localStorage.setItem(storeName,JSON.stringify(local))
- localStorage.removeItem(storeName+'-last-deleted')
- vault.days[date]=value
- vault.times[date]=time
- $('historyDialog').close()
- await refresh(date)
+ const d=$('undoDay').dataset.day
+ if(!confirm('Pulihkan '+d+' untuk semua pengguna?'))return
+ try{await sync([actual(d,{archived:false})],d);$('historyDialog').close()}catch(e){alert(e.message)}
 }
-
-function showEstimate(report){
- const groups=Object.groupBy(report.a,a=>a[1])
- function result(name,list){
-  const stats=types.map(t=>sum(report,list,t))
-  const actual=stats.reduce((n,r)=>n+r[3],0)
-  const target=stats.reduce((n,r)=>n+r[2],0)
-  return [name,...stats.map(r=>r[3]/2),actual/2,actual,target,target?actual/2/target:null]
- }
- const rows=Object.keys(groups).sort().map(name=>result(name,groups[name]))
- rows.push(result('Total',report.a))
+function showEstimate(rows){
  const headers=['Operator',...types.map(t=>t+' estimasi 09/12/2026'),'Estimasi 09/12 (50%)','Aktual 10/12','Target','Progres estimasi']
  table('estimate',headers,rows.map(row=>row.map((x,i)=>i===7?pct([row[4],row[6]]):x.toLocaleString('id-ID'))))
  bindExcel('estimate',[headers,...rows],[7])
