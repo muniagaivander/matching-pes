@@ -130,18 +130,25 @@ async function change(){
  render()
 }
 $('day').onchange=change
+function clericalDone(r){
+ return r[11]?Number(r[0]>0&&r[11].unprocessed===0):r[1]
+}
+function hasBreakdown(v){
+ return types.every(t=>Object.values(v[t]).some(r=>r[11]))
+}
 function sum(v,list,t){
- let finished=0,tasks=0,target=0,completedUnits=0
+ let finished=0,tasks=0,target=0,completedUnits=0,pending=0
  for(const [id] of list){
   const r=v[t][id]
   if(!r)continue
-  const [taskTarget,clericalDone,units]=r
-  finished+=clericalDone
+  const [taskTarget,,units]=r
+  finished+=clericalDone(r)
   tasks+=taskTarget
   target+=units
-  if(clericalDone===1)completedUnits+=units
+  completedUnits+=r[11]?units-r[11].unprocessed:r[1]?units:0
+  pending+=r[11]?.pending??0
  }
- return [finished,tasks,target,completedUnits]
+ return [finished,tasks,target,completedUnits,pending]
 }
 const pct=([n,m])=>m?(100*n/m).toLocaleString('id-ID',{maximumFractionDigits:1})+'%':'–',ratio=x=>x[0]+' / '+x[1]+'  ·  '+pct(x)
 function table(id,headers,rows){
@@ -157,15 +164,18 @@ function render(){
  const list=data.a.filter(a=>(!$('area').value||a[0].startsWith($('area').value))&&a[1].toLowerCase().includes($('q').value.toLowerCase()))
  trail=[];regionTable(list)
  const groups=Object.groupBy(list,a=>a[1]),stats=types.map(t=>sum(data,list,t))
- const total=stats.reduce((a,b)=>a.map((x,i)=>x+b[i]),[0,0,0,0])
+ const total=stats.reduce((a,b)=>a.map((x,i)=>x+b[i]),[0,0,0,0,0])
  const fmt=x=>x.toLocaleString('id-ID')
- $('cards').innerHTML=[total,...stats].map(([n,m,target,done],i)=>{
+ const modern=hasBreakdown(data)
+ $('basis').textContent=modern?'Selesai clerical = target dikurangi kolom M. Sub SLS selesai jika M nol. Kolom O sudah termasuk dalam muatan selesai.':'Format lama menggunakan status Selesai Clerical per Sub SLS. Angka menunggu persetujuan terpisah tidak tersedia untuk semua jenis.'
+ $('cards').innerHTML=[total,...stats].map(([n,m,target,done,pending],i)=>{
   const title=types[i-1]||'Semua pekerjaan'
   return '<article class="'+(i?'':'hero')+'"><b>'+title+'</b>'+
    '<strong>'+pct([done,target])+'</strong><div class="units">'+fmt(done)+' / '+fmt(target)+'</div>'+
    '<div>Muatan selesai clerical</div><progress aria-label="Muatan selesai clerical '+title+'" value="'+done+'" max="'+(target||1)+'"></progress>'+
    '<div class="slsStat"><span>'+(i?'Sub SLS':'Tugas Sub SLS')+' selesai</span><b>'+pct([n,m])+'</b></div>'+
    '<div>'+fmt(n)+' / '+fmt(m)+'</div>'+
+   (modern?'<div class="slsStat"><span>Belum clerical</span><b>'+fmt(target-done)+'</b></div><div>Sudah clerical, belum disetujui</div><b>'+fmt(pending)+' muatan � '+pct([pending,target])+'</b><br>':'')+
    (i?'':'<small>'+Object.keys(groups).length+' operator &middot; '+list.length+' Sub SLS</small>')+'</article>'
  }).join('')
  matchingTable('summaryTable','Operator',groups,list,'Total operator',(first,label,rows,total,remaining)=>{
@@ -177,12 +187,12 @@ function render(){
  })
  const t=$('kind').value,rows=[]
  for(const a of list){
- const r=data[t][a[0]],s=!r?'Tidak dilaporkan':!r[0]?'Tanpa target':r[1]?'Selesai':'Belum selesai'
+ const r=data[t][a[0]],s=!r?'Tidak dilaporkan':!r[0]?'Tanpa target':clericalDone(r)?'Selesai':'Belum selesai'
  if($('status').selectedIndex&&s!==$('status').value)continue
  rows.push([a[1],a[0],a[3]+' · '+a[4],a[5],s,a[6+types.indexOf(t)],...(r?r.slice(2,10):Array(8).fill('–')),r?.[10]||'–'])
  }
  $('note').textContent=rows.length+' Sub SLS · Progres Sub SLS pada kartu dan riwayat dihitung dari Selesai Clerical ÷ Target Subsls. Operator mengikuti alokasi.'
- table('detail',['Operator','Kode','Desa / SLS','Sampel','Status','Muatan','Target','Match','Mungkin','Hanya PES','Hanya SE',t==='Usaha'?'Belum clerical':'Menunggu review','Approved','Rejected','Operator laporan'],rows)
+ table('detail',['Operator','Kode','Desa / SLS','Sampel','Status','Muatan','Target','Match','Mungkin','Hanya PES','Hanya SE',...(modern?['Belum clerical (M)','Sudah clerical, belum disetujui (O)']:[t==='Usaha'?'Belum clerical':'Menunggu review']),'Approved','Rejected','Operator laporan'],rows)
 }
 for(const id of ['kind','status','area','q'])$(id).oninput=render
 
@@ -240,7 +250,7 @@ $('save').onclick=async()=>{
  v[t]={}
  for(const r of rows){
  const id=r[1]?.match(/\[(\d{16})\]/)?.[1],a=cols.map(j=>r[j]?.trim()?Number(r[j]):NaN)
- if(!id||v[t][id]||a.some(n=>!Number.isSafeInteger(n)||n<0)||a[1]>a[0]||a[0]>1)throw Error('Periksa baris '+r[1])
+ if(!id||v[t][id]||a.some(n=>!Number.isSafeInteger(n)||n<0)||a[1]>a[0]||a[0]>1||(modern&&a[7]+a[11]>a[2]))throw Error('Periksa baris '+r[1])
  v[t][id]=[...a.slice(0,10),r[0]]
  if(modern)v[t][id].push({se:a[10],pending:t==='Usaha'?a[11]:a[7],unprocessed:t==='Usaha'?a[7]:a[11]})
  }
@@ -320,16 +330,18 @@ function matchingTable(container,title,groups,subset,totalLabel,drawLabel){
   const h=document.createElement('th');h.colSpan=span;h.textContent=label;row.append(h);return h
  }
  header(top,title).rowSpan=2
+ const labels=['Match','Mungkin Match','Tidak Match']
+ if(hasBreakdown(data))labels.push('Sudah clerical, belum disetujui')
  for(const group of ['Total Muatan',...types]){
-  header(top,group,3)
-  for(const label of ['Match','Mungkin Match','Tidak Match'])header(bottom,label)
+  header(top,group,labels.length)
+  for(const label of labels)header(bottom,label)
  }
  const isGeo=container==='geo'||container==='geoSls'
  const headRow=[title,isGeo?'Kode wilayah':'Sisa muatan']
  const percents=[]
  for(const type of ['Total Muatan',...types]){
   headRow.push(type+' - Target')
-  for(const label of ['Match','Mungkin Match','Tidak Match']){
+  for(const label of labels){
    headRow.push(type+' - '+label,type+' - '+label+' %')
    percents.push(headRow.length-1)
   }
@@ -340,8 +352,8 @@ function matchingTable(container,title,groups,subset,totalLabel,drawLabel){
   const tr=body.insertRow(),first=tr.insertCell()
   const counts=types.map(t=>rows.reduce((acc,[id])=>{
    const r=data[t][id]
-   return r?acc.map((n,i)=>n+r[[2,3,4,5][i]]):acc
-  },[0,0,0,0]))
+   return r?acc.map((n,i)=>n+(i===4?r[11].pending:r[i+2])):acc
+  },Array(labels.length+1).fill(0)))
   const total=counts.reduce((a,b)=>a.map((x,i)=>x+b[i]))
   const remaining=isGeo?null:total[0]-types.reduce((done,t)=>done+sum(data,rows,t)[3],0)
   const line=[code===undefined?totalLabel:isGeo?rows[0][[2,9,3,4][code.length===16?3:trail.length]]||districts[code]||code:code,isGeo?code:remaining]
@@ -459,7 +471,7 @@ function dailyDoc(name,days,area){
    for(const [id] of assigned){
     const r=report[type][id]
     if(!r)continue
-    const item=isEstimate(day)?r:{tasks:r[0],finished:r[1],target:r[2],counts:r.slice(3,10),seBase:r[11]?.se??(r[3]+r[4]+r[6])}
+    const item=isEstimate(day)?r:{tasks:r[0],finished:clericalDone(r),target:r[2],counts:r.slice(3,10),seBase:r[11]?.se??(r[3]+r[4]+r[6])}
     tasks+=item.tasks
     finished+=item.finished
     rows.push([date,id,wordNum(item.target),...item.counts.flatMap((n,i)=>[wordNum(n),wordPct(n,i===3?item.seBase:item.target)])])
