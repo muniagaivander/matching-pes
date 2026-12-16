@@ -227,12 +227,22 @@ $('save').onclick=async()=>{
  v.a=rows.map(r=>[9,15,4,8,10,17,11,13,12,6].map(j=>r[j]));continue
  }
  const t=types.find(x=>h[2]==='Target '+x+' Matching')
- if(!t||v[t]||h[18]!=='Selesai Clerical (Jumlah)'||!rows.length)throw Error('Periksa format atau duplikasi '+f.name)
+ if(!t||!rows.length)throw Error('Format laporan tidak dikenali atau kosong di '+f.name)
+ if(v[t])throw Error('Dua laporan '+t+' dipilih. Pilih satu file per jenis pekerjaan.')
+ const modern=h.includes('Sudah Clerical belum Diapprove (Jumlah)')
+ const fields=['Target Subsls','Selesai Clerical (Jumlah)',h[2],'Match','Mungkin Match','Hanya ada di PES','Hanya ada di SE',t==='Usaha'?'Belum Clerical':modern?'Sudah Clerical belum Diapprove':'Menunggu Review','Approved','Rejected']
+ if(modern)fields.push('Jumlah '+t+' SE',t==='Usaha'?'Sudah Clerical belum Diapprove':'Belum Clerical')
+ const cols=fields.map((field,i)=>{
+ const label=i<3||i===10?field:field+' (Jumlah)'
+ if(!h.includes(label))throw Error('Kolom '+label+' tidak ditemukan di '+f.name)
+ return h.indexOf(label)
+ })
  v[t]={}
  for(const r of rows){
- const id=r[1]?.match(/\[(\d{16})\]/)?.[1],a=[17,18,2,3,5,7,9,11,13,15].map(j=>Number(r[j]))
+ const id=r[1]?.match(/\[(\d{16})\]/)?.[1],a=cols.map(j=>r[j]?.trim()?Number(r[j]):NaN)
  if(!id||v[t][id]||a.some(n=>!Number.isSafeInteger(n)||n<0)||a[1]>a[0]||a[0]>1)throw Error('Periksa baris '+r[1])
- v[t][id]=[...a,r[0]]
+ v[t][id]=[...a.slice(0,10),r[0]]
+ if(modern)v[t][id].push({se:a[10],pending:t==='Usaha'?a[11]:a[7],unprocessed:t==='Usaha'?a[7]:a[11]})
  }
  }
  v.a??=data.a
@@ -449,7 +459,7 @@ function dailyDoc(name,days,area){
    for(const [id] of assigned){
     const r=report[type][id]
     if(!r)continue
-    const item=isEstimate(day)?r:{tasks:r[0],finished:r[1],target:r[2],counts:r.slice(3,10),seBase:r[3]+r[4]+r[6]}
+    const item=isEstimate(day)?r:{tasks:r[0],finished:r[1],target:r[2],counts:r.slice(3,10),seBase:r[11]?.se??(r[3]+r[4]+r[6])}
     tasks+=item.tasks
     finished+=item.finished
     rows.push([date,id,wordNum(item.target),...item.counts.flatMap((n,i)=>[wordNum(n),wordPct(n,i===3?item.seBase:item.target)])])
