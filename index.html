@@ -1,5 +1,5 @@
 <!doctype html><html lang=id><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'self' https://cmscncbbwzqxmcohlcfd.supabase.co; script-src 'self'; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'self' https://cmscncbbwzqxmcohlcfd.supabase.co; script-src 'self'; style-src 'self' 'unsafe-inline'; form-action 'none'; base-uri 'none'">
 <title>Matching PES · Kalimantan Timur</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f2f5f8;color:#142f46;font:15px/1.55 system-ui}header{background:#102e45;color:white;padding:20px 5%;display:flex;align-items:center;gap:15px}header b{margin-right:auto}main{width:min(1200px,92%);margin:36px auto}section,article,form{background:white;border:1px solid #dae3eb;border-radius:18px;padding:23px;margin-bottom:18px}form{max-width:420px;margin:10vh auto;padding:32px}input,button,select{font:inherit;padding:10px;border-radius:9px;border:1px solid #cedae3;max-width:100%;background:white;color:inherit}button{cursor:pointer;background:#087567;color:white;border:none;padding:11px 17px;font-weight:600}form input,form button{width:100%;margin:6px 0 16px}small,p{color:#587082}small{font-weight:700;letter-spacing:1px}h1,h2,p{margin:0 0 14px}h2{font-size:19px}.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:16px}.row h1,.row h2{margin:0 auto 0 0}article{flex:1;min-width:232px;margin:0}strong{font-size:32px;display:block}progress{width:100%;accent-color:#078975;height:13px}.hero{background:#15435b;color:white}.hero small{color:#bfe4e9}.scroll{overflow:auto;max-height:550px}table{width:100%;border-collapse:collapse;text-align:right;white-space:nowrap;font-size:14px}td,th{padding:12px;border-bottom:1px solid #e6edf1}th{background:#eef4f7;position:sticky;top:0}td:first-child,th:first-child{text-align:left}tr:hover{background:#eefaf8}summary{cursor:pointer;font-weight:bold}details[open] summary{margin-bottom:16px}#err{color:#b23825}header button{background:#ffffff20}em{font-style:normal;color:#b34d18}footer{text-align:center;color:#587082}
@@ -41,14 +41,14 @@ dialog::backdrop{background:#102e4599}
 :is(#cards,#finalCards) .hero progress{accent-color:#50d5ba}
 @media(max-width:480px){:is(#cards,#finalCards) .units{font-size:14px}}
 #flatCount{color:#08695e;font-weight:600}
-#panel.simulating nav{display:none} #simRows tr:last-child{background:#def3ee;font-weight:bold}</style><link rel="stylesheet" href="akhir.css?v=1">
+#panel.simulating nav{display:none} #simRows tr:last-child{background:#def3ee;font-weight:bold}</style><link rel="stylesheet" href="akhir.css?v=2">
 <header>◈ <b>Matching PES &nbsp; / &nbsp; SE2026</b> Kaltim <span id=role></span><button hidden id=logout>Keluar</button></header>
 <main>
 <form id=login><small>KALIMANTAN TIMUR · 64</small><h1>Masuk ke Matching PES</h1>
 Username<input id=user required autocomplete=username>Kata sandi<input id=pass type=password required autocomplete=current-password>
 
 <button>Masuk</button><div id=err></div><p>Gunakan akun admin atau viewer. Laporan terenkripsi disimpan di Supabase.</p></form>
-<div id=pages hidden><a href="#akhir">Matching Akhir</a><a href="#clerical">Clerical</a></div><div id=akhir hidden></div><div id=panel hidden>
+<div id=pages hidden><a href="#akhir"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h10M3 12h7M3 18h6M12 16l3 3 6-8"/></svg>Matching Akhir</a><a href="#clerical"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5H5v16h14V5h-4M9 3h6v4H9zM9 12h6M9 16h4"/></svg>Clerical</a></div><div id=akhir hidden></div><div id=panel hidden>
 <nav aria-label="Tabel matching">
 
 <button data-view="geo" aria-current="page">Wilayah</button>
