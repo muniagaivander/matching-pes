@@ -47,3 +47,15 @@
  #akhir .recap td:not(:first-child){font-size:12px;padding:7px 4px}
  #akhir .recap td:first-child,#akhir .recap th[rowspan]{min-width:110px;max-width:110px}
 }
+.termIndex{padding:7px 11px;border:1px solid #b2d5cf;color:#06675f;background:#eef9f6;font-size:14px}
+.termIndex::before{content:"?";display:inline-block;border:1px solid currentColor;border-radius:50%;line-height:16px;width:16px;margin-right:6px}
+:is(#akhir,#panel) th button.termLink{padding:0;background:transparent;color:inherit;font:inherit;text-align:inherit;text-decoration:underline dotted;text-underline-offset:3px;cursor:help;border-radius:2px;white-space:normal}
+:is(#akhir,#panel) th button.termLink:hover{text-decoration:underline}
+#termDialog{width:min(560px,94vw);padding:20px}
+#termDialog h2{font-size:18px}
+#termList{overflow:auto;max-height:65dvh}
+#termList details{padding:12px;border-top:1px solid #dce8ec}
+#termList details[open]{background:#eff9f7;border-radius:10px}
+#termList summary{color:#09685f}
+#termList p{color:#17374c;margin:8px 0}
+#termList small{font-weight:500;letter-spacing:0}

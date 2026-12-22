@@ -153,6 +153,7 @@ function table(id,headers,rows){
  for(const x of r){const c=document.createElement(i?'td':'th');c.textContent=x;tr.append(c)}
  }
  $(id).replaceChildren(t)
+ if(id==='detail'||id==='fDetail')glossary(id)
 }
 function render(){
  const list=data.a.filter(a=>(!$('area').value||a[0].startsWith($('area').value))&&a[1].toLowerCase().includes($('q').value.toLowerCase()))
@@ -368,7 +369,7 @@ function matchingTable(container,title,groups,subset,totalLabel,drawLabel){
  for(const code of Object.keys(groups).sort())add(groups[code],code)
  add(subset)
  bindExcel(container,exported,percents,isGeo?[title,...trail.map(x=>x.label)].join('-'):'')
- $(container).replaceChildren(table);$(container).scrollTo(0,0)
+ $(container).replaceChildren(table);glossary(container);$(container).scrollTo(0,0)
 }
 
 const views=document.querySelectorAll('nav [data-view]')

@@ -166,6 +166,7 @@ function startMatching(){
    rows.push(line)
   }
   $(id).replaceChildren(el)
+  glossary(id)
   file(id,rows,perc,label)
  }
  function hint(cell,text){
