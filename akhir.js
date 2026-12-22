@@ -1,0 +1,224 @@
+function startMatching(){
+ const section=(id,name,extra='',recap=true)=>`<section><div class=row><h2>${name}</h2>${extra}<button id="export-${id}" data-title="Akhir-${name}" class=download>Unduh Excel</button></div>${id==='fGeo'?'<div class=row id=fTrail></div>':''}<div class="scroll ${recap?'recap':''}" id="${id}"></div></section>`
+ $('akhir').innerHTML=`
+ <nav aria-label="Tabel matching akhir"><button data-final="areas" aria-current="page">Wilayah</button><button data-final="ops">Operator</button><button data-final="details">Sub SLS</button></nav>
+ <div class=row><h1>Matching Akhir</h1><select id=finalDay aria-label="Tanggal matching akhir"></select><button id=finalReload>Muat ulang data</button><button id=finalHistory>Riwayat</button></div>
+ <section id=finalImport hidden><details><summary>＋ Impor laporan Matching Akhir</summary>
+ <p>Pilih tiga Excel sekaligus. Jenis dan tanggal dibaca dari laporan. Operator mengikuti alokasi Clerical terakhir sampai tanggal laporan.</p>
+ <div class=row><input type=file multiple accept=".xlsx" id=finalFiles><button id=finalSave>Simpan laporan</button></div></details></section>
+ <p role=status id=finalMessage></p>
+ <div id=finalBody hidden>
+ <div class="row filters"><select id=finalArea aria-label="Kabupaten atau kota"></select><input id=finalSearch placeholder="Cari operator"></div>
+ <div id=finalCards class=row></div><p id=finalInfo></p>
+ <div id=areas>${section('fGeo','Hasil matching per wilayah')}${section('fFlat','Hasil matching per Sub SLS','<span id=fCount></span>')}</div>
+ <div id=ops hidden>${section('fOps','Progres rekonsiliasi per operator')}</div>
+ <div id=details hidden><p>Persentase kategori mengikuti Excel sumber. Dasar perhitungan tiap kategori dapat berbeda.</p>
+ ${section('fDetail','Rincian Sub SLS','<select id=fKind aria-label="Jenis pekerjaan"><option>Usaha</option><option>Keluarga</option><option>Individu</option></select><select id=fStatus aria-label="Status rekonsiliasi"><option>Semua status</option><option>Belum selesai</option><option>Selesai</option><option>Tanpa target</option></select>',false)}</div>
+ </div>
+ <dialog id=fHistory>${section('fHist','Riwayat Matching Akhir','<button id=fClose>Tutup</button>',false)}</dialog>
+ <footer>6400matching@bps.go.id · <span id=fCloud></span></footer>`
+ const pages=()=>{
+  const clerical=location.hash==='#clerical'
+  $('panel').hidden=!clerical
+  $('akhir').hidden=clerical
+  for(const a of $('pages').children){
+   if(a.hash===(clerical?'#clerical':'#akhir'))a.setAttribute('aria-current','page')
+   else a.removeAttribute('aria-current')
+  }
+ }
+ $('pages').hidden=false
+ window.onhashchange=pages
+ pages()
+ const tabs=document.querySelectorAll('[data-final]')
+ for(const b of tabs)b.onclick=()=>{
+  for(const item of tabs){
+   $(item.dataset.final).hidden=item!==b
+   if(item===b)item.setAttribute('aria-current','page')
+   else item.removeAttribute('aria-current')
+  }
+ }
+ $('finalImport').hidden=!isAdmin
+ $('finalHistory').onclick=()=>$('fHistory').showModal()
+ $('fClose').onclick=()=>$('fHistory').close()
+ const categories=['Usaha Baru Berdiri','Keluarga Baru Terbentuk','Anggota Keluarga Baru']
+ const fields=t=>['Data Rekon Masuk','Data Rekon Belum Masuk','Match','Lewat Cacah Sensus','Pendatang Baru (Pindahan/In-mover)',categories[types.indexOf(t)],'PES Salah Cakup','Dicacah dengan benar pada Sensus','Sensus Salah Cakup']
+ let snapshots=[],report,path=[],loading=false
+ const fmt=n=>n.toLocaleString('id-ID')
+ const date=()=>$('finalDay').value
+ const file=(id,rows,perc=[],suffix='')=>bindExcel(id,rows,perc,suffix,id==='fHist'?'':date())
+ const add=(a,b)=>a.map((n,i)=>n+b[i])
+ function stats(v,list){
+  const groups=types.map(t=>list.reduce((acc,[id])=>{
+   const r=v[t][id]
+   if(!r)return acc
+   const [done,,left,,match]=r
+   return add(acc,[done,left,match,Number(done>0&&!left),Number(done+left>0)])
+  },[0,0,0,0,0]))
+  return [groups.reduce(add),...groups]
+ }
+ async function upload(){
+  const files=Array.from($('finalFiles').files)
+  if(files.length!==3)throw Error('Pilih satu laporan Usaha, Keluarga dan Individu.')
+  const v={stage:'akhir'},ids=new Set()
+  for(const f of files){
+   const [title,h,...rows]=await excel(f)
+   const stamp=title?.[0].match(/matching akhir per (\d\d)-(\d\d)-(\d{4})/i)
+   const t=types.find((_,i)=>h?.includes(categories[i]+' (Jumlah)'))
+   if(!stamp||!t||!rows.length||h[1]!=='Sub SLS')throw Error('Periksa format Matching Akhir di '+f.name)
+   if(v[t])throw Error('Ada dua laporan '+t+'.')
+   const day=stamp[3]+'-'+stamp[2]+'-'+stamp[1]
+   if(v.day&&day!==v.day)throw Error('Tanggal ketiga laporan harus sama.')
+   v.day=day
+   const cols=fields(t).flatMap(label=>['Jumlah','Presentase'].map(unit=>h.indexOf(label+' ('+unit+')')))
+   if(cols.includes(-1))throw Error('Kolom tidak lengkap di '+f.name)
+   v[t]={}
+   for(const row of rows){
+    const id=row[1]?.match(/\[(\d{16})\]/)?.[1]
+    const nums=cols.map(j=>row[j]?.trim()?Number(row[j]):NaN)
+    if(!id||v[t][id]||nums.some((n,i)=>!Number.isFinite(n)||n<0||(!(i%2)&&!Number.isSafeInteger(n))))throw Error('Periksa baris '+row[1]+' di '+f.name)
+    ids.add(id)
+    v[t][id]=[...nums,row[0]]
+   }
+  }
+  v.roster=Object.keys(vault.days).filter(d=>d<=v.day).sort().at(-1)
+  if(!v.roster)throw Error('Belum ada alokasi Clerical untuk periode ini.')
+  v.a=(await readDay(v.roster)).a.filter(([id])=>ids.has(id))
+  if(v.a.length!==ids.size)throw Error('Ada Sub SLS di luar alokasi Clerical.')
+  const old=snapshots.find(r=>r.day===v.day)
+  if(old&&!confirm('Ganti laporan Matching Akhir '+v.day+' untuk semua pengguna?'))return
+  const iv=crypto.getRandomValues(new Uint8Array(12))
+  const cipher=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,enc.encode(JSON.stringify(v))))
+  let str=''
+  for(const x of [...iv,...cipher])str+=String.fromCharCode(x)
+  return {day:v.day,kind:'actual',rev:old?.rev||0,payload:btoa(str)}
+ }
+ async function load(save=false){
+  if(loading||save&&!isAdmin)return
+  loading=true
+  $('finalSave').disabled=$('finalReload').disabled=true
+  $('finalMessage').textContent=save?'Memeriksa laporan…':'Memuat Matching Akhir…'
+  try{
+   const entry=save?await upload():null
+   if(save&&!entry){$('finalMessage').textContent='';return}
+   const next=await requestReports('matching_pes_akhir_sync',entry?[entry]:[])
+   const active=next.filter(r=>!r.archived).sort((a,b)=>b.day.localeCompare(a.day))
+   const data=await Promise.all(active.map(r=>unpack(r.payload)))
+   if(data.some((v,i)=>v.stage!=='akhir'||v.day!==active[i].day))throw Error('Format laporan tidak sesuai.')
+   snapshots=active.map((r,i)=>({...r,v:data[i]}))
+   options('finalDay',snapshots.map(r=>r.day))
+   if(entry)$('finalDay').value=entry.day
+   $('finalBody').hidden=$('finalHistory').disabled=!active.length
+   $('finalMessage').textContent=active.length?'':'Belum ada laporan Matching Akhir.'
+   $('fCloud').textContent='Supabase · '+active.length+' tanggal laporan'
+   if(active.length)selectDay()
+   if(entry){
+    $('finalFiles').value=''
+    $('finalMessage').textContent='Laporan '+entry.day+' tersimpan di Supabase.'
+   }
+  }catch(e){$('finalMessage').textContent=e.message}
+  finally{loading=false;$('finalSave').disabled=$('finalReload').disabled=false}
+ }
+ function selectDay(){
+  report=snapshots.find(r=>r.day===date()).v
+  const codes=new Map(report.a.map(a=>[a[0].slice(0,4),a[2]]))
+  $('finalArea').replaceChildren(new Option('Semua kabupaten/kota',''),...Array.from(codes.keys()).sort().map(c=>new Option(c+' - '+codes.get(c),c)))
+  const hist=snapshots.map(({day,v})=>[day,...stats(v,v.a).map(([n,m])=>ratio([n,n+m]))])
+  const heads=['Tanggal','Total Muatan',...types]
+  table('fHist',heads,hist)
+  file('fHist',[heads,...hist])
+  renderFinal()
+ }
+ function recap(id,label,groups,list,describe){
+  const el=document.createElement('table'),head=el.createTHead(),top=head.insertRow(),bottom=head.insertRow(),body=el.createTBody()
+  function th(row,text){
+   const cell=document.createElement('th');cell.textContent=text;row.append(cell);return cell
+  }
+  th(top,label).rowSpan=2
+  const titles=[label,'Kode'],perc=[]
+  for(const group of ['Total Muatan',...types]){
+   th(top,group).colSpan=4
+   for(const field of ['Target','Rekon masuk','Belum masuk','Match']){
+    th(bottom,field);titles.push(group+' - '+field)
+    if(field==='Rekon masuk'){perc.push(titles.length);titles.push(group+' - Progres %')}
+   }
+  }
+  const rows=[titles]
+  for(const code of [...Object.keys(groups).sort(),null]){
+   const subset=code===null?list:groups[code]
+   const tr=body.insertRow(),first=tr.insertCell()
+   const name=code===null?'Total':describe(first,code,subset[0])
+   if(code===null)first.textContent=name
+   const line=[name,id==='fOps'?'':code||'']
+   for(const [n,m,k] of stats(report,subset)){
+    line.push(n+m,n,n+m?n/(n+m):null,m,k)
+    for(const [i,value] of [n+m,n,m,k].entries()){
+     const cell=tr.insertCell()
+     cell.textContent=fmt(value)
+     if(i===1)hint(cell,pct([n,n+m]))
+    }
+   }
+   rows.push(line)
+  }
+  $(id).replaceChildren(el)
+  file(id,rows,perc,label)
+ }
+ function hint(cell,text){
+  const small=document.createElement('small');small.textContent=text;cell.append(small)
+ }
+ function wilayah(list){
+  const levels=['Kabupaten/kota','Kecamatan','Desa/kelurahan','Sub SLS']
+  const level=path.length,subset=list.filter(a=>a[0].startsWith(path.at(-1)?.code||''))
+  const name=(a,i)=>[a[2],a[9]||districts[a[0].slice(0,7)]||a[0].slice(0,7),a[3],a[4]][i]
+  $('fTrail').replaceChildren()
+  ;['Semua wilayah',...path.map(p=>p.title)].forEach((label,i)=>{
+   const b=document.createElement('button');b.textContent=label;b.disabled=i===level
+   b.onclick=()=>{path=path.slice(0,i);wilayah(list)}
+   $('fTrail').append(b)
+  })
+  recap('fGeo',levels[level],Object.groupBy(subset,a=>a[0].slice(0,[4,7,10,16][level])),subset,(cell,code,a)=>{
+   const title=name(a,level)
+   if(level<3){
+    const b=document.createElement('button');b.textContent=title+' ›'
+    b.onclick=()=>{path.push({code,title});wilayah(list)}
+    cell.append(b)
+   }else cell.textContent=title
+   hint(cell,code);return title
+  })
+  $('fCount').textContent=subset.length+' Sub SLS'
+  recap('fFlat','Sub SLS',Object.groupBy(subset,a=>a[0]),subset,(cell,code,a)=>{
+   cell.textContent=a[4];hint(cell,code);hint(cell,[2,1,0].map(i=>name(a,i)).join(' / '))
+   return a[4]
+  })
+ }
+ function renderFinal(){
+  if(!report)return
+  const list=report.a.filter(a=>a[0].startsWith($('finalArea').value)&&a[1].toLowerCase().includes($('finalSearch').value.trim().toLowerCase()))
+  const groups=Object.groupBy(list,a=>a[1])
+  $('finalCards').innerHTML=stats(report,list).map(([n,m,k,s,t],i)=>`
+   <article class="${i?'':'hero'}"><b>${types[i-1]||'Semua pekerjaan'}</b><strong>${pct([n,n+m])}</strong>
+   <div class=units>${fmt(n)} / ${fmt(n+m)}</div><div>Data rekon masuk</div>
+   <progress value="${n}" max="${n+m||1}"></progress>
+   <div class=slsStat>Belum masuk <b>${fmt(m)}</b></div><div class=slsStat>Match <b>${fmt(k)}</b></div>
+   <div class=slsStat>${i?'Sub SLS':'Tugas Sub SLS'} selesai <b>${s} / ${t}</b></div></article>`).join('')
+  $('finalInfo').textContent=Object.keys(groups).length+' operator · '+list.length+' Sub SLS · Alokasi Clerical '+report.roster+'. Target = rekon masuk + belum masuk. Sub SLS tanpa target tidak dihitung dalam progres.'
+  path=[];wilayah(list)
+  recap('fOps','Operator',groups,list,(cell,code)=>cell.textContent=code)
+  const t=$('fKind').value,rows=[]
+  for(const a of list){
+   const r=report[t][a[0]]
+   if(!r)continue
+   const status=r[2]?'Belum selesai':r[0]?'Selesai':'Tanpa target'
+   if($('fStatus').selectedIndex&&status!==$('fStatus').value)continue
+   rows.push([a[1],a[0],a[3]+' · '+a[4],status,...r.slice(0,18).map((x,i)=>i%2?x/100:x),r[18]])
+  }
+  const titles=['Operator','Kode Sub SLS','Desa / SLS','Status',...fields(t).flatMap(x=>[x,x+' %']),'Operator laporan']
+  const per=fields(t).map((_,i)=>5+i*2)
+  table('fDetail',titles,rows.map(r=>r.map((x,i)=>per.includes(i)?(100*x).toLocaleString('id-ID',{maximumFractionDigits:2})+'%':x)))
+  file('fDetail',[titles,...rows],per,t)
+ }
+ $('finalDay').onchange=selectDay
+ $('finalReload').onclick=()=>load()
+ $('finalSave').onclick=()=>load(true)
+ for(const id of ['finalArea','finalSearch','fKind','fStatus'])$(id).oninput=renderFinal
+ load()
+}

@@ -1,0 +1,17 @@
+#pages{display:flex;gap:6px;margin-bottom:14px}
+#pages[hidden],#akhir [hidden]{display:none}
+#pages a{flex:1;text-align:center;color:#345368;background:#e2ebef;font-weight:700;text-decoration:none;border-radius:10px;padding:12px}
+#pages a[aria-current]{background:#087567;color:white}
+#akhir table{border-collapse:separate;border-spacing:0;font-size:13px}
+#akhir th{background:#143c54;color:white;text-align:center;z-index:2;white-space:normal;min-width:85px;padding:7px}
+#akhir td{padding:8px}
+#akhir :is(td,th):first-child{position:sticky;left:0;min-width:155px;max-width:190px;white-space:normal;text-align:left;z-index:1;background:white}
+#akhir th:first-child{background:#143c54;z-index:3}
+#akhir .recap thead tr:first-child th{height:36px;white-space:nowrap}
+#akhir .recap thead tr:first-child th:nth-child(even){background:#096c63}
+#akhir .recap thead tr+tr th{top:36px;background:#eef4f7;color:#143c54;min-width:68px;max-width:95px;line-height:1.25;white-space:normal;text-align:center}
+#akhir .recap td:nth-child(4n+2){border-left:2px solid #dbe6eb}
+#akhir .recap tbody tr:last-child td{background:#def3ee;font-weight:700}
+#akhir td small{display:block;color:#597382}
+#akhir td button{padding:4px 0;color:#087567;background:none;text-align:left}
+#finalMessage{color:#953525}

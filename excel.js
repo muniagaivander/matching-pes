@@ -46,13 +46,13 @@ function makeExcel(rows,percent){
  'xl/worksheets/sheet1.xml':'<worksheet xmlns="'+ns+'"><sheetViews><sheetView workbookViewId="0"><pane xSplit="1" ySplit="1" topLeftCell="B2" activePane="bottomRight" state="frozen"/></sheetView></sheetViews><cols>'+cols+'</cols><sheetData>'+body+'</sheetData><autoFilter ref="A1:'+col(rows[0].length-1)+rows.length+'"/></worksheet>'
  })
 }
-function bindExcel(id,rows,percent=[],suffix=''){
+function bindExcel(id,rows,percent=[],suffix='',date=$('day').value){
  const b=$('export-'+id)
  b.disabled=rows.length<2
  b.onclick=()=>{
   const a=document.createElement('a')
   a.href=URL.createObjectURL(makeExcel(rows,percent))
-  a.download=['PES',b.dataset.title,suffix,id==='estimate'?'':$('day').value].filter(Boolean).join('-').replace(/[^a-z0-9_-]+/gi,'-')+'.xlsx'
+  a.download=['PES',b.dataset.title,suffix,id==='estimate'?'':date].filter(Boolean).join('-').replace(/[^a-z0-9_-]+/gi,'-')+'.xlsx'
   a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
  }
 }

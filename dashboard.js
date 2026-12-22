@@ -13,13 +13,7 @@ async function sync(changes=[],selected){
  busy=true
  $('sync').disabled=true
  try{
- const response=await fetch('https://cmscncbbwzqxmcohlcfd.supabase.co/rest/v1/rpc/matching_pes_sync',{
-  method:'POST',cache:'no-store',signal:AbortSignal.timeout(30000),
-  headers:{apikey:'sb_publishable_OnSSUkto0zW0B8_YFkGtCQ__0K4XDFY','Content-Type':'application/json'},
-  body:JSON.stringify({proof,changes})
- })
- if(!response.ok)throw Error('Gagal menyimpan atau membaca Supabase. Muat ulang data sebelum mencoba lagi.')
- const next=await response.json(),days={},times={}
+ const next=await requestReports('matching_pes_sync',changes),days={},times={}
  let estimate=null
  for(const r of next){
   if(r.archived)continue
@@ -76,7 +70,7 @@ $('login').onsubmit=async e=>{
  await sync()
  for(const id of ['restore','backup','importPanel'])$(id).hidden=!admin
  $('role').textContent=admin?'Admin':'Viewer'
- $('panel').hidden=false;$('logout').hidden=false;$('login').hidden=true;$('login').reset()
+ startMatching();$('logout').hidden=false;$('login').hidden=true;$('login').reset()
  }catch(e){$('err').textContent='Periksa username, kata sandi, dan koneksi internet.'}finally{submit.disabled=false}
 }
 $('logout').onclick=()=>location.reload()
@@ -175,7 +169,7 @@ function render(){
    '<div>Muatan selesai clerical</div><progress aria-label="Muatan selesai clerical '+title+'" value="'+done+'" max="'+(target||1)+'"></progress>'+
    '<div class="slsStat"><span>'+(i?'Sub SLS':'Tugas Sub SLS')+' selesai</span><b>'+pct([n,m])+'</b></div>'+
    '<div>'+fmt(n)+' / '+fmt(m)+'</div>'+
-   (modern?'<div class="slsStat"><span>Belum clerical</span><b>'+fmt(target-done)+'</b></div><div>Sudah clerical, belum disetujui</div><b>'+fmt(pending)+' muatan · '+pct([pending,target])+'</b><br>':'')+
+   (modern?'<div class="slsStat"><span>Belum clerical</span><b>'+fmt(target-done)+'</b></div><div>Sudah clerical, belum disetujui</div><b>'+fmt(pending)+' muatan Â· '+pct([pending,target])+'</b><br>':'')+
    (i?'':'<small>'+Object.keys(groups).length+' operator &middot; '+list.length+' Sub SLS</small>')+'</article>'
  }).join('')
  matchingTable('summaryTable','Operator',groups,list,'Total operator',(first,label,rows,total,remaining)=>{
@@ -283,7 +277,7 @@ $('archive').onchange=async()=>{
  if(!/^\d{4}-\d{2}-\d{2}$/.test(d))throw Error()
  const b=bytes(imported.days[d])
  const record=JSON.parse(dec.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},key,b.slice(12))))
- if(!record.a||!types.every(t=>record[t]))throw Error()
+ if(record.stage||!record.a||!types.every(t=>record[t]))throw Error()
  changes.push(actual(d,{payload:imported.days[d]}))
  }
  if(!confirm('Pulihkan '+days.length+' laporan aktual ke Supabase untuk semua pengguna? Tanggal yang sama akan diganti.'))return
@@ -538,4 +532,14 @@ $('downloadDaily').onclick=async()=>{
   $('dailyMessage').textContent=keys.length+' laporan dibuat.'
  }catch(e){$('dailyMessage').textContent=e.message}
  finally{$('downloadDaily').disabled=false}
+}
+
+async function requestReports(endpoint,changes=[]){
+ const response=await fetch('https://cmscncbbwzqxmcohlcfd.supabase.co/rest/v1/rpc/'+endpoint,{
+  method:'POST',cache:'no-store',signal:AbortSignal.timeout(30000),
+  headers:{apikey:'sb_publishable_OnSSUkto0zW0B8_YFkGtCQ__0K4XDFY','Content-Type':'application/json'},
+  body:JSON.stringify({proof,changes})
+ })
+ if(!response.ok)throw Error('Gagal menyimpan atau membaca Supabase. Muat ulang data sebelum mencoba lagi.')
+ return response.json()
 }

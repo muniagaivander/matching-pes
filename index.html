@@ -22,7 +22,7 @@
 #trail button:disabled{background:#153e56;color:white;cursor:default}
 :is(#geo,#geoSls,#summaryTable) button:hover{text-decoration:underline}
 .download{padding:8px 13px;font-size:14px}.download:disabled{opacity:.45;cursor:default}
-main:has(#panel:not([hidden])){width:min(96%,1620px);margin:22px auto}
+main:has(#pages:not([hidden])){width:min(96%,1620px);margin:22px auto}
 nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:5px;margin-bottom:16px;background:#102e45;border-radius:14px}
 nav button{background:transparent;text-align:center;color:#e5f1f4;padding:11px 2px;line-height:1.4;white-space:nowrap}
 nav button:hover{background:#21475d}
@@ -30,25 +30,25 @@ nav [aria-current]{color:white;background:#087567;box-shadow:inset 0 -3px #74e0c
 @media(max-width:380px){nav button{font-size:13px}}
 .content{min-width:0}
 .content section{padding:17px}
-#cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
-#cards article{min-width:0;padding:14px;font-size:14px}
-#cards strong{font-size:27px}
+:is(#cards,#finalCards){display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+:is(#cards,#finalCards) article{min-width:0;padding:14px;font-size:14px}
+:is(#cards,#finalCards) strong{font-size:27px}
 dialog{width:min(900px,94vw);border:none;border-radius:16px;color:inherit;padding:22px}
 dialog::backdrop{background:#102e4599}
-@media(max-width:800px){#cards{grid-template-columns:repeat(2,minmax(0,1fr))}.filters>*{flex:1 1 200px;min-width:0}header{font-size:13px;gap:6px}#cards article{padding:10px}#cards small{letter-spacing:0}}
-#cards .units{font-size:16px;font-weight:650;font-variant-numeric:tabular-nums}
+@media(max-width:800px){:is(#cards,#finalCards){grid-template-columns:repeat(2,minmax(0,1fr))}.filters>*{flex:1 1 200px;min-width:0}header{font-size:13px;gap:6px}:is(#cards,#finalCards) article{padding:10px}:is(#cards,#finalCards) small{letter-spacing:0}}
+:is(#cards,#finalCards) .units{font-size:16px;font-weight:650;font-variant-numeric:tabular-nums}
 .slsStat{display:flex;justify-content:space-between;gap:4px;flex-wrap:wrap;border-top:1px solid #90a6b84d;padding-top:8px;margin-top:6px}
-#cards .hero progress{accent-color:#50d5ba}
-@media(max-width:480px){#cards .units{font-size:14px}}
+:is(#cards,#finalCards) .hero progress{accent-color:#50d5ba}
+@media(max-width:480px){:is(#cards,#finalCards) .units{font-size:14px}}
 #flatCount{color:#08695e;font-weight:600}
-#panel.simulating nav{display:none} #simRows tr:last-child{background:#def3ee;font-weight:bold}</style>
+#panel.simulating nav{display:none} #simRows tr:last-child{background:#def3ee;font-weight:bold}</style><link rel="stylesheet" href="akhir.css?v=1">
 <header>◈ <b>Matching PES &nbsp; / &nbsp; SE2026</b> Kaltim <span id=role></span><button hidden id=logout>Keluar</button></header>
 <main>
 <form id=login><small>KALIMANTAN TIMUR · 64</small><h1>Masuk ke Matching PES</h1>
 Username<input id=user required autocomplete=username>Kata sandi<input id=pass type=password required autocomplete=current-password>
 
 <button>Masuk</button><div id=err></div><p>Gunakan akun admin atau viewer. Laporan terenkripsi disimpan di Supabase.</p></form>
-<div id=panel hidden>
+<div id=pages hidden><a href="#akhir">Matching Akhir</a><a href="#clerical">Clerical</a></div><div id=akhir hidden></div><div id=panel hidden>
 <nav aria-label="Tabel matching">
 
 <button data-view="geo" aria-current="page">Wilayah</button>
@@ -74,4 +74,4 @@ Username<input id=user required autocomplete=username>Kata sandi<input id=pass t
 <button id=downloadDaily>Unduh laporan</button><p id=dailyMessage role=status></p></dialog>
 <dialog id=historyDialog aria-label="Riwayat seluruh wilayah"><div class=row><h2>Riwayat seluruh wilayah</h2><button id="export-historyTable" data-title="Riwayat" class="download">Unduh Excel</button><button id=closeHistory>Tutup</button></div><button hidden id=undoDay>Urungkan penghapusan</button><div class=scroll id=historyTable></div><section id=estimatePanel hidden style="margin-top:18px"><div class=row><h2>Simulasi 9 Desember 2026</h2><button id="export-estimate" class="download" data-title="Estimasi-09-Desember-2026">Unduh Excel</button></div><p>Perkiraan 50% dari muatan selesai clerical tiap operator pada 10 Desember. Pecahan dipertahankan agar total tepat. Estimasi ini terpisah dari laporan aktual.</p><div id=estimate class=scroll></div></section></dialog>
 <footer>6400matching@bps.go.id · <span id=cloud aria-live="polite"></span></footer></div></div></main>
-<script src="excel.js?v=4"></script><script src="dashboard.js?v=22"></script></html>
+<script src="excel.js?v=5"></script><script src="dashboard.js?v=23"></script><script src="akhir.js?v=1"></script></html>
