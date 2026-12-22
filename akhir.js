@@ -11,10 +11,16 @@ function startMatching(){
  <div class="row filters"><select id=finalArea aria-label="Kabupaten atau kota"></select><input id=finalSearch placeholder="Cari operator"></div>
  <div id=finalCards class=row></div><p id=finalInfo></p>
  <div id=areas>${section('fGeo','Hasil matching per wilayah')}${section('fFlat','Hasil matching per Sub SLS','<span id=fCount></span>')}</div>
- <div id=ops hidden>${section('fOps','Progres rekonsiliasi per operator')}</div>
+ <div id=ops hidden>${section('fOps','Progres rekonsiliasi per operator','<button id=openFinalWord>Generate Laporan 3 Harian</button>')}</div>
  <div id=details hidden><p>Persentase kategori mengikuti Excel sumber. Dasar perhitungan tiap kategori dapat berbeda.</p>
  ${section('fDetail','Rincian Sub SLS','<select id=fKind aria-label="Jenis pekerjaan"><option>Usaha</option><option>Keluarga</option><option>Individu</option></select><select id=fStatus aria-label="Status rekonsiliasi"><option>Semua status</option><option>Belum selesai</option><option>Selesai</option><option>Tanpa target</option></select>',false)}</div>
  </div>
+ <dialog id=finalWord aria-labelledby=finalWordTitle>
+ <h2 id=finalWordTitle>Lampiran 4 · Laporan Matching Akhir per 3 Hari</h2>
+ <p id=finalScope></p>
+ <div class=row><label>Operator <select id=finalWho></select></label><label>Periode <select id=finalWhen></select></label></div>
+ <p id=finalDates></p><p>Satu Word per operator berisi tabel Usaha, Individu, dan Keluarga. Pilih semua operator untuk mengunduh ZIP.</p>
+ <div class=row><button id=downloadFinalWord>Unduh laporan</button><button id=closeFinalWord>Tutup</button></div><p id=finalWordStatus role=status></p></dialog>
  <dialog id=fHistory>${section('fHist','Riwayat Matching Akhir','<button id=fClose>Tutup</button>',false)}</dialog>
  <footer>6400matching@bps.go.id · <span id=fCloud></span></footer>`
  const pages=()=>{
@@ -215,6 +221,78 @@ function startMatching(){
   const per=fields(t).map((_,i)=>5+i*2)
   table('fDetail',titles,rows.map(r=>r.map((x,i)=>per.includes(i)?(100*x).toLocaleString('id-ID',{maximumFractionDigits:2})+'%':x)))
   file('fDetail',[titles,...rows],per,t)
+ }
+ const schedule=[19,22,25,28,31].map(n=>'2026-12-'+n)
+ function selectedDays(){
+  const when=$('finalWhen').value
+  return snapshots.filter(r=>schedule.includes(r.day)&&(!when||when===r.day)).sort((a,b)=>a.day.localeCompare(b.day))
+ }
+ function inScope(a){
+  return a[0].startsWith($('finalArea').value)&&a[1].toLowerCase().includes($('finalSearch').value.trim().toLowerCase())
+ }
+ function updateOperators(){
+  const who=$('finalWho'),old=who.value
+  const names=[...new Set(selectedDays().flatMap(({v})=>v.a.filter(inScope).map(a=>a[1])))].sort()
+  who.replaceChildren(new Option('Semua operator ('+names.length+')',''),...names.map(n=>new Option(n,n)))
+  if(names.includes(old))who.value=old
+  $('downloadFinalWord').disabled=!names.length
+  $('finalWordStatus').textContent=names.length?'':'Tidak ada data untuk periode dan filter ini.'
+ }
+ $('openFinalWord').onclick=()=>{
+  const dates=schedule.map(d=>{
+   const exists=snapshots.some(r=>r.day===d)
+   const option=new Option(reportDate(d)+(exists?'':' (belum tersedia)'),d)
+   option.disabled=!exists
+   return option
+  })
+  $('finalWhen').replaceChildren(new Option('Semua tanggal tersedia',''),...dates)
+  $('finalScope').textContent=$('finalArea').selectedOptions[0].text+' · Mengikuti filter operator'
+  $('finalDates').textContent='Jadwal 19, 22, 25, 28, dan 31 Desember 2026. Tersedia pada '+(selectedDays().map(r=>reportDate(r.day)).join(', ')||'–')+'.'
+  updateOperators()
+  $('finalWord').showModal()
+ }
+ $('finalWhen').onchange=updateOperators
+ $('closeFinalWord').onclick=()=>$('finalWord').close()
+ function finalDocument(name,days){
+  const period=days.map(({day,v})=>({v,date:reportDate(day),assigned:v.a.filter(a=>inScope(a)&&a[1]===name).sort((a,b)=>a[0].localeCompare(b[0]))})).filter(x=>x.assigned.length)
+  let body=paragraph('Lampiran 4. Laporan Matching Akhir per 3 Hari',25,true,'163E54','left',60)
+  body+=paragraph(name+'   |   '+period.map(x=>x.date).join(', ')+'   |   '+$('finalArea').selectedOptions[0].text,19,true,'176B68','left',110)
+  for(const type of wordTypes){
+   const rows=[]
+   for(const {v,date,assigned} of period){
+    for(const [id] of assigned){
+     const r=v[type][id]
+     if(!r)continue
+     rows.push([date,id,...r.slice(0,18).map((x,i)=>i%2?x.toLocaleString('id-ID',{minimumFractionDigits:2,maximumFractionDigits:2})+'%':wordNum(x))])
+    }
+   }
+   body+=paragraph(type,22,true,'163E54','left',80,type!==wordTypes[0])
+   if(type==='Individu')body+=paragraph('Excel mencatat Anggota Keluarga Baru tanpa merinci jumlah individu yang baru lahir.',16,false,'486373','left',80)
+   if(!rows.length)rows.push(['–','Tanpa data',...Array(18).fill('–')])
+   body+=wordTable([1050,1760,...Array(9).fill([535,835]).flat()],['Tanggal','SubSLS',...fields(type)],2,rows)
+  }
+  return wordFile(body)
+ }
+ $('downloadFinalWord').onclick=async()=>{
+  const days=selectedDays(),who=$('finalWho').value
+  const names=who?[who]:Array.from($('finalWho').options,o=>o.value).filter(Boolean)
+  const suffix=days.map(r=>r.day.slice(-2)).join('-')+'-Des-2026'
+  const files={}
+  $('downloadFinalWord').disabled=true
+  try{
+   for(const name of names){
+    const file=finalDocument(name,days)
+    const title='Lampiran-4-'+name.replace(/[^a-zA-Z0-9.-]+/g,'-')+'-'+suffix+'.docx'
+    files[title]=new Uint8Array(await file.arrayBuffer())
+   }
+   const keys=Object.keys(files)
+   const blob=keys.length===1?new Blob([files[keys[0]]],{type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'}):workbookZip(files,'application/zip')
+   const a=document.createElement('a')
+   a.download=keys.length===1?keys[0]:'Lampiran-4-Matching-Akhir-'+suffix+'.zip'
+   a.href=URL.createObjectURL(blob);a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+   $('finalWordStatus').textContent=keys.length+' laporan dibuat.'
+  }catch(e){$('finalWordStatus').textContent=e.message}
+  finally{$('downloadFinalWord').disabled=false}
  }
  $('finalDay').onchange=selectDay
  $('finalReload').onclick=()=>load()

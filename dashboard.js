@@ -437,7 +437,7 @@ function wordTable(widths,labels,base,rows){
    const merged=level&&j<base
    const bg=level?(level===1||merged?'163E54':'176B68'):(index%2?'EFF5F7':'FFFFFF')
    out+='<w:tc><w:tcPr><w:tcW w:w="'+w+'" w:type="dxa"/>'+(span===2?'<w:gridSpan w:val="2"/>':'')+(merged?'<w:vMerge w:val="'+(level===1?'restart':'continue')+'"/>':'')+'<w:shd w:fill="'+bg+'"/><w:vAlign w:val="center"/></w:tcPr>'
-   out+=paragraph(value,base===3?(level===2?13:15):17,!!level,level?'FFFFFF':'17384C',level||j<2?'center':'right')+'</w:tc>'
+   out+=paragraph(value,widths.length===20?(level===2?11:14):base===3?(level===2?13:15):17,!!level,level?'FFFFFF':'17384C',level||j<2?'center':'right')+'</w:tc>'
    j+=span
   }
   out+='</w:tr>'
@@ -480,6 +480,9 @@ function dailyDoc(name,days,area){
   body+=wordTable([1650,1650,1480,1700,1480,1700],['Tanggal','Target SubSLS','Selesai Clerical','Belum Selesai'],2,summary)
  }
  if(period.some(x=>isEstimate(x.day)))body+=paragraph('Catatan sumber: Angka 9-12-2026 diperkirakan dari 50% capaian 10-12-2026 dengan target yang sama.',17,false,'486373','left',40)
+ return wordFile(body)
+}
+function wordFile(body){
  const mime='application/vnd.openxmlformats-officedocument.wordprocessingml.document'
  return workbookZip({
  '[Content_Types].xml':'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Override PartName="/word/document.xml" ContentType="'+mime+'.main+xml"/></Types>',
