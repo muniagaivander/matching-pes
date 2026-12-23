@@ -19,8 +19,14 @@ function startMatching(){
  </section>
  ${section('fGeo','Hasil matching per wilayah')}${section('fFlat','Hasil matching per Sub SLS','<span id=fCount></span>')}</div>
  <div id=ops hidden>${section('fOps','Progres rekonsiliasi per operator','<button id=openFinalWord>Generate Laporan 3 Harian</button>')}</div>
- <div id=details hidden><p>Persentase kategori mengikuti Excel sumber. Dasar perhitungan tiap kategori dapat berbeda.</p>
- ${section('fDetail','Rincian Sub SLS','<select id=fKind aria-label="Jenis pekerjaan"><option>Usaha</option><option>Keluarga</option><option>Individu</option></select><select id=fStatus aria-label="Status rekonsiliasi"><option>Semua status</option><option>Belum selesai</option><option>Selesai</option><option>Tanpa target</option></select>',false)}</div>
+ <div id=details hidden>
+ <section id=statusChart aria-labelledby=statusHeading>
+ <div class=row><h2 id=statusHeading>Hasil rekonsiliasi per kabupaten/kota</h2>
+ <select id=fKind aria-label="Jenis pekerjaan"><option>Usaha</option><option>Keluarga</option><option>Individu</option></select>
+ <select id=fStatus aria-label="Status rekonsiliasi"><option>Semua status</option><option>Belum selesai</option><option>Selesai</option><option>Tanpa target</option></select></div>
+ <p id=statusScale aria-live=polite></p><div id=statusGroups></div></section>
+ <p>Persentase kategori di tabel mengikuti Excel sumber. Dasar perhitungan tiap kategori dapat berbeda.</p>
+ ${section('fDetail','Rincian Sub SLS','',false)}</div>
  </div>
  <dialog id=finalWord aria-labelledby=finalWordTitle>
  <h2 id=finalWordTitle>Lampiran 4 · Laporan Matching Akhir per 3 Hari</h2>
@@ -241,6 +247,31 @@ function startMatching(){
    return a[4]
   })
  }
+ function statusChart(type,groups){
+  const container=$('statusGroups'),labels=fields(type).slice(2)
+  container.replaceChildren()
+  const max=Math.max(0,...Object.values(groups).flatMap(g=>g.counts))
+  $('statusScale').textContent=Object.keys(groups).length
+   ?type+' · Jumlah per kategori'+(max?' · Skala semua wilayah 0–'+fmt(max):' · Semua kategori bernilai nol')
+   :'Tidak ada Sub SLS yang sesuai dengan filter.'
+  for(const code of Object.keys(groups).sort()){
+   const {name,counts,size}=groups[code]
+   const card=document.createElement('article')
+   card.innerHTML='<h3><span></span><small></small></h3>'
+   card.querySelector('span').textContent=code+' · '+name
+   card.querySelector('small').textContent=size+' Sub SLS'
+   counts.forEach((n,i)=>{
+    const line=document.createElement('div')
+    line.className='statusLine'
+    line.innerHTML='<span></span><div aria-hidden="true"><i></i></div><b></b>'
+    line.firstChild.textContent=labels[i]
+    line.querySelector('i').style.width=n?'max(1px, '+100*n/max+'%)':'0'
+    line.lastChild.textContent=fmt(n)
+    card.append(line)
+   })
+   container.append(card)
+  }
+ }
  function renderFinal(){
   if(!report)return
   const list=report.a.filter(a=>a[0].startsWith($('finalArea').value)&&a[1].toLowerCase().includes($('finalSearch').value.trim().toLowerCase()))
@@ -254,14 +285,18 @@ function startMatching(){
   $('finalInfo').textContent=Object.keys(groups).length+' operator · '+list.length+' Sub SLS · Alokasi Clerical '+report.roster+'. Target = rekon masuk + belum masuk. Sub SLS tanpa target tidak dihitung dalam progres.'
   path=[];wilayah(list)
   recap('fOps','Operator',groups,list,(cell,code)=>cell.textContent=code)
-  const t=$('fKind').value,rows=[]
+  const t=$('fKind').value,rows=[],byArea={}
   for(const a of list){
    const r=report[t][a[0]]
    if(!r)continue
    const status=r[2]?'Belum selesai':r[0]?'Selesai':'Tanpa target'
    if($('fStatus').selectedIndex&&status!==$('fStatus').value)continue
+   const group=byArea[a[0].slice(0,4)]??={name:a[2],size:0,counts:Array(7).fill(0)}
+   group.size++
+   for(let i=0;i<7;i++)group.counts[i]+=r[4+2*i]
    rows.push([a[1],a[0],a[3]+' · '+a[4],status,...r.slice(0,18).map((x,i)=>i%2?x/100:x),r[18]])
   }
+  statusChart(t,byArea)
   const titles=['Operator','Kode Sub SLS','Desa / SLS','Status',...fields(t).flatMap(x=>[x,x+' %']),'Operator laporan']
   const per=fields(t).map((_,i)=>5+i*2)
   table('fDetail',titles,rows.map(r=>r.map((x,i)=>per.includes(i)?(100*x).toLocaleString('id-ID',{maximumFractionDigits:2})+'%':x)))

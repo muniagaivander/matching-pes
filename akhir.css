@@ -86,3 +86,24 @@ button.rekonBar::after{content:"›";color:#087567;font-size:21px;line-height:1}
  #chartHint{margin:0;width:100%}
  #chartKind{font-size:14px;padding:6px}
 }
+#statusGroups{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+#statusGroups article{min-width:0;padding:15px;border-radius:12px}
+#statusGroups article:only-child{grid-column:1/-1}
+#statusGroups h3{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:15px;margin:0 0 9px;padding-bottom:10px;border-bottom:1px solid #e1eaee}
+#statusGroups small{font-size:12px;letter-spacing:0;white-space:nowrap;background:#eff5f7;padding:4px 8px;border-radius:6px}
+.statusLine{display:grid;grid-template-columns: minmax(150px,38%) 1fr 48px;align-items:center;gap:10px;min-height:34px;font-size:13px;line-height:1.3;padding:4px 0}
+.statusLine b{text-align:right;font-variant-numeric:tabular-nums}
+.statusLine div,.statusLine i{display:block;height:12px;border-radius:5px;background:#e9eff3}
+.statusLine i{background:#087e73}
+.statusLine:nth-of-type(2) i{background:#bf7017}
+.statusLine:nth-of-type(3) i,.statusLine:nth-of-type(4) i{background:#4873ad}
+.statusLine:nth-of-type(5) i,.statusLine:nth-of-type(7) i{background:#ba4c48}
+@media(max-width:1000px){#statusGroups{grid-template-columns:1fr}}
+@media(max-width:580px){
+ #statusGroups article{padding:10px}
+ #statusGroups h3{font-size:13px}
+ .statusLine{grid-template-columns:1fr auto;gap:5px;padding:6px 0;font-size:12px}
+ .statusLine div{grid-column:1/-1;grid-row:2}
+ .statusLine div,.statusLine i{height:9px}
+ #statusChart select{font-size:13px;padding:7px}
+}
