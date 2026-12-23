@@ -10,7 +10,14 @@ function startMatching(){
  <div id=finalBody hidden>
  <div class="row filters"><select id=finalArea aria-label="Kabupaten atau kota"></select><input id=finalSearch placeholder="Cari operator"></div>
  <div id=finalCards class=row></div><p id=finalInfo></p>
- <div id=areas>${section('fGeo','Hasil matching per wilayah')}${section('fFlat','Hasil matching per Sub SLS','<span id=fCount></span>')}</div>
+ <div id=areas>
+ <section id=rekonChart aria-labelledby=chartTitle>
+ <div class=row><h2 id=chartTitle tabindex="-1"></h2><select id=chartKind aria-label="Jenis pekerjaan pada grafik"><option>Total muatan</option><option>Usaha</option><option>Keluarga</option><option>Individu</option></select></div>
+ <div class=row id=chartTrail></div>
+ <div class=barLegend><span>Rekon masuk</span><span>Belum masuk</span><span id=chartHint></span></div>
+ <div id=regionBars></div>
+ </section>
+ ${section('fGeo','Hasil matching per wilayah')}${section('fFlat','Hasil matching per Sub SLS','<span id=fCount></span>')}</div>
  <div id=ops hidden>${section('fOps','Progres rekonsiliasi per operator','<button id=openFinalWord>Generate Laporan 3 Harian</button>')}</div>
  <div id=details hidden><p>Persentase kategori mengikuti Excel sumber. Dasar perhitungan tiap kategori dapat berbeda.</p>
  ${section('fDetail','Rincian Sub SLS','<select id=fKind aria-label="Jenis pekerjaan"><option>Usaha</option><option>Keluarga</option><option>Individu</option></select><select id=fStatus aria-label="Status rekonsiliasi"><option>Semua status</option><option>Belum selesai</option><option>Selesai</option><option>Tanpa target</option></select>',false)}</div>
@@ -176,17 +183,54 @@ function startMatching(){
   const levels=['Kabupaten/kota','Kecamatan','Desa/kelurahan','Sub SLS']
   const level=path.length,subset=list.filter(a=>a[0].startsWith(path.at(-1)?.code||''))
   const name=(a,i)=>[a[2],a[9]||districts[a[0].slice(0,7)]||a[0].slice(0,7),a[3],a[4]][i]
-  $('fTrail').replaceChildren()
-  ;['Semua wilayah',...path.map(p=>p.title)].forEach((label,i)=>{
-   const b=document.createElement('button');b.textContent=label;b.disabled=i===level
-   b.onclick=()=>{path=path.slice(0,i);wilayah(list)}
-   $('fTrail').append(b)
-  })
-  recap('fGeo',levels[level],Object.groupBy(subset,a=>a[0].slice(0,[4,7,10,16][level])),subset,(cell,code,a)=>{
+  const groups=Object.groupBy(subset,a=>a[0].slice(0,[4,7,10,16][level]))
+  function go(next,focus){
+   path=next
+   wilayah(list)
+   if(focus){
+    $('chartTitle').focus({preventScroll:true})
+    $('rekonChart').scrollIntoView({block:'start'})
+   }
+  }
+  for(const id of ['fTrail','chartTrail']){
+   $(id).replaceChildren()
+   ;['Semua wilayah',...path.map(p=>p.title)].forEach((label,i)=>{
+    const b=document.createElement('button');b.textContent=label;b.disabled=i===level
+    b.onclick=()=>go(path.slice(0,i),id==='chartTrail')
+    $(id).append(b)
+   })
+  }
+  $('chartTitle').textContent='Progres rekonsiliasi per '+levels[level].toLowerCase()
+  $('chartHint').textContent=level<3?'Pilih batang untuk melihat '+levels[level+1].toLowerCase()+'.':''
+  function drawBars(){
+   const bars=$('regionBars'),kind=$('chartKind').selectedIndex
+   bars.replaceChildren()
+   if(!subset.length)bars.textContent='Tidak ada wilayah yang sesuai dengan filter.'
+   for(const code of Object.keys(groups).sort()){
+    const rows=groups[code],title=name(rows[0],level)
+    const [done,left]=stats(report,rows)[kind],target=done+left
+    const row=document.createElement(level<3?'button':'div')
+    row.className='rekonBar'
+    row.innerHTML='<span class=barName></span><span class=barTrack aria-hidden=true><span></span></span><strong></strong><span class=barCount></span>'
+    row.querySelector('.barName').textContent=title
+    row.querySelector('.barTrack span').style.width=(target?100*done/target:0)+'%'
+    row.querySelector('strong').textContent=pct([done,target])
+    row.querySelector('.barCount').textContent=target?fmt(done)+' / '+fmt(target):'Tanpa target'
+    row.title=code+' · '+fmt(left)+' belum masuk'
+    if(level<3){
+     row.setAttribute('aria-label',title+', '+done+' dari '+target+' masuk. Lihat '+levels[level+1])
+     row.onclick=()=>go([...path,{code,title}],true)
+    }
+    bars.append(row)
+   }
+  }
+  $('chartKind').onchange=drawBars
+  drawBars()
+  recap('fGeo',levels[level],groups,subset,(cell,code,a)=>{
    const title=name(a,level)
    if(level<3){
     const b=document.createElement('button');b.textContent=title+' ›'
-    b.onclick=()=>{path.push({code,title});wilayah(list)}
+    b.onclick=()=>go([...path,{code,title}],false)
     cell.append(b)
    }else cell.textContent=title
    hint(cell,code);return title
