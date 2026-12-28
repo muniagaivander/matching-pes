@@ -12,7 +12,7 @@ function startMatching(){
  <div id=finalCards class=row></div><p id=finalInfo></p>
  <div id=areas>
  <section id=rekonChart aria-labelledby=chartTitle>
- <div class=row><h2 id=chartTitle tabindex="-1"></h2><select id=chartKind aria-label="Jenis pekerjaan pada grafik"><option>Total muatan</option><option>Usaha</option><option>Keluarga</option><option>Individu</option></select></div>
+ <div class=row><h2 id=chartTitle tabindex="-1"></h2></div>
  <div class=row id=chartTrail></div>
  <div class=barLegend><span>Rekon masuk</span><span>Belum masuk</span><span id=chartHint></span></div>
  <div id=regionBars></div>
@@ -271,30 +271,31 @@ function startMatching(){
   }
   $('chartTitle').textContent='Progres rekonsiliasi per '+levels[level].toLowerCase()
   $('chartHint').textContent=level<3?'Pilih batang untuk melihat '+levels[level+1].toLowerCase()+'.':''
-  function drawBars(){
-   const bars=$('regionBars'),kind=$('chartKind').selectedIndex
-   bars.replaceChildren()
-   if(!subset.length)bars.textContent='Tidak ada wilayah yang sesuai dengan filter.'
-   for(const code of Object.keys(groups).sort()){
-    const rows=groups[code],title=name(rows[0],level)
-    const [done,left]=stats(report,rows)[kind],target=done+left
-    const row=document.createElement(level<3?'button':'div')
-    row.className='rekonBar'
-    row.innerHTML='<span class=barName></span><span class=barTrack aria-hidden=true><span></span></span><strong></strong><span class=barCount></span>'
-    row.querySelector('.barName').textContent=title
-    row.querySelector('.barTrack span').style.width=(target?100*done/target:0)+'%'
-    row.querySelector('strong').textContent=pct([done,target])
-    row.querySelector('.barCount').textContent=target?fmt(done)+' / '+fmt(target):'Tanpa target'
-    row.title=code+' · '+fmt(left)+' belum masuk'
-    if(level<3){
-     row.setAttribute('aria-label',title+', '+done+' dari '+target+' masuk. Lihat '+levels[level+1])
-     row.onclick=()=>go([...path,{code,title}],true)
-    }
-    bars.append(row)
+  const bars=$('regionBars')
+  bars.replaceChildren()
+  if(!subset.length)bars.textContent='Tidak ada wilayah yang sesuai dengan filter.'
+  for(const code of Object.keys(groups).sort()){
+   const rows=groups[code],title=name(rows[0],level)
+   const [total,...parts]=stats(report,rows)
+   const row=document.createElement(level<3?'button':'div')
+   row.className='rekonBar'
+   row.innerHTML='<span class=barName></span><span class=barSet></span>'
+   row.firstChild.textContent=title
+   const labels=[...types,'Total']
+   for(const [i,[done,left]] of [...parts,total].entries()){
+    const target=done+left,line=document.createElement('span')
+    line.className='barLine'
+    line.innerHTML='<span></span><span class=barTrack aria-hidden=true><span></span></span><strong></strong><span class=barCount></span>'
+    line.firstChild.textContent=labels[i]
+    line.querySelector('.barTrack span').style.width=(target?100*done/target:0)+'%'
+    line.querySelector('strong').textContent=pct([done,target])
+    line.lastChild.textContent=target?fmt(done)+' / '+fmt(target):'Tanpa target'
+    line.title=code+' · '+labels[i]+' · '+fmt(left)+' belum masuk'
+    row.lastChild.append(line)
    }
+   if(level<3)row.onclick=()=>go([...path,{code,title}],true)
+   bars.append(row)
   }
-  $('chartKind').onchange=drawBars
-  drawBars()
   recap('fGeo',levels[level],groups,subset,(cell,code,a)=>{
    const title=name(a,level)
    if(level<3){

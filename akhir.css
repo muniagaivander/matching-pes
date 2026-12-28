@@ -68,23 +68,24 @@
 .barLegend span:not(:last-child)::before{content:"";display:inline-block;background:#078577;width:10px;height:10px;border-radius:3px;margin-right:6px}
 .barLegend span:nth-child(2)::before{background:#dfe9ef}
 #chartHint{margin-left:auto}
-.rekonBar{display:grid;grid-template-columns:minmax(150px,20%) 1fr 65px 130px 14px;gap:12px;align-items:center;padding:11px 8px;background:white;color:#163e54;text-align:right;width:100%;font-size:14px;border-top:1px solid #e8eef2;border-radius:0;font-variant-numeric:tabular-nums}
+.rekonBar{display:grid;grid-template-columns:minmax(140px,17%) minmax(0,1fr) 12px;gap:14px;align-items:center;padding:6px 8px;background:white;color:#163e54;text-align:left;width:100%;font-size:13px;border-top:1px solid #dbe6eb;border-radius:0;font-variant-numeric:tabular-nums}
 button.rekonBar:hover,button.rekonBar:focus-visible{background:#eff9f7}
 button.rekonBar::after{content:"›";color:#087567;font-size:21px;line-height:1}
-.barName{text-align:left;font-weight:650;overflow-wrap:anywhere}
-.barTrack,.barTrack span{display:block;height:15px;border-radius:6px;background:#dfe9ef}
+.barName{font-weight:700;overflow-wrap:anywhere}
+.barLine{display:grid;grid-template-columns:64px minmax(0,1fr) 54px 106px;gap:10px;align-items:center;line-height:17px;font-size:12px;font-weight:500;color:#435f71}
+.barTrack,.barTrack span{display:block;height:6px;border-radius:5px;background:#dfe9ef}
 .barTrack span{background:#078577}
-.rekonBar strong{font-size:15px;color:#06675f}
-.barCount{color:#516c7e;font-weight:500}
+.barLine strong,.barCount{text-align:right;font-size:12px}
+.barLine:last-child{color:#143c54;font-weight:750}
+.barLine:last-child .barTrack span{background:#143c54}
+.barLegend span:first-child::before{background:linear-gradient(90deg,#078577 50%,#143c54 50%)}
 @media(max-width:700px){
- .rekonBar{grid-template-columns:1fr auto 12px;gap:5px 8px;padding:11px 3px;font-size:12px}
- .barTrack{grid-column:1/3;grid-row:2}
- .barTrack,.barTrack span{height:11px}
- .barCount{grid-row:3;grid-column:1/3;text-align:left}
- .rekonBar strong{grid-column:2;grid-row:1;font-size:14px}
- button.rekonBar::after{grid-column:3;grid-row:1/3}
+ .rekonBar{grid-template-columns:1fr 12px;gap:3px;padding:7px 0}
+ .barSet{grid-row:2;grid-column:1/-1}
+ .barLine{grid-template-columns:55px minmax(0,1fr) 45px 88px;gap:4px;line-height:18px}
+ .barLine,.barLine strong,.barCount{font-size:11px}
+ button.rekonBar::after{grid-column:2;grid-row:1}
  #chartHint{margin:0;width:100%}
- #chartKind{font-size:14px;padding:6px}
 }
 #statusGroups{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 #statusGroups article{min-width:0;padding:15px;border-radius:12px}
