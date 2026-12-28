@@ -95,9 +95,9 @@ button.rekonBar::after{content:"›";color:#087567;font-size:21px;line-height:1}
 .statusLine b{text-align:right;font-variant-numeric:tabular-nums}
 .statusLine div,.statusLine i{display:block;height:12px;border-radius:5px;background:#e9eff3}
 .statusLine i{background:#087e73}
-.statusLine:nth-of-type(2) i{background:#bf7017}
-.statusLine:nth-of-type(3) i,.statusLine:nth-of-type(4) i{background:#4873ad}
-.statusLine:nth-of-type(5) i,.statusLine:nth-of-type(7) i{background:#ba4c48}
+.statusLine[data-category=miss] i{background:#bf7017}
+.statusLine[data-category=new] i{background:#4873ad}
+.statusLine[data-category=error] i{background:#ba4c48}
 @media(max-width:1000px){#statusGroups{grid-template-columns:1fr}}
 @media(max-width:580px){
  #statusGroups article{padding:10px}

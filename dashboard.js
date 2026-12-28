@@ -438,7 +438,7 @@ function wordTable(widths,labels,base,rows){
    const merged=level&&j<base
    const bg=level?(level===1||merged?'163E54':'176B68'):(index%2?'EFF5F7':'FFFFFF')
    out+='<w:tc><w:tcPr><w:tcW w:w="'+w+'" w:type="dxa"/>'+(span===2?'<w:gridSpan w:val="2"/>':'')+(merged?'<w:vMerge w:val="'+(level===1?'restart':'continue')+'"/>':'')+'<w:shd w:fill="'+bg+'"/><w:vAlign w:val="center"/></w:tcPr>'
-   out+=paragraph(value,widths.length===20?(level===2?11:14):base===3?(level===2?13:15):17,!!level,level?'FFFFFF':'17384C',level||j<2?'center':'right')+'</w:tc>'
+   out+=paragraph(value,widths.length>=18?(level===2?11:14):base===3?(level===2?13:15):17,!!level,level?'FFFFFF':'17384C',level||j<2?'center':'right')+'</w:tc>'
    j+=span
   }
   out+='</w:tr>'
@@ -483,12 +483,12 @@ function dailyDoc(name,days,area){
  if(period.some(x=>isEstimate(x.day)))body+=paragraph('Catatan sumber: Angka 9-12-2026 diperkirakan dari 50% capaian 10-12-2026 dengan target yang sama.',17,false,'486373','left',40)
  return wordFile(body)
 }
-function wordFile(body){
+function wordFile(body,wide=false){
  const mime='application/vnd.openxmlformats-officedocument.wordprocessingml.document'
  return workbookZip({
  '[Content_Types].xml':'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Override PartName="/word/document.xml" ContentType="'+mime+'.main+xml"/></Types>',
  '_rels/.rels':'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>',
- 'word/document.xml':'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>'+body+'<w:sectPr><w:pgSz w:w="16838" w:h="11906" w:orient="landscape"/><w:pgMar w:top="700" w:right="840" w:bottom="700" w:left="840" w:header="320" w:footer="320" w:gutter="0"/></w:sectPr></w:body></w:document>'
+ 'word/document.xml':'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>'+body+'<w:sectPr><w:pgSz w:w="'+(wide?23811:16838)+'" w:h="'+(wide?16838:11906)+'" w:orient="landscape"/><w:pgMar w:top="700" w:right="840" w:bottom="700" w:left="840" w:header="320" w:footer="320" w:gutter="0"/></w:sectPr></w:body></w:document>'
  },mime)
 }
 let dailyScope

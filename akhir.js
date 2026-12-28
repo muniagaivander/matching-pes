@@ -61,6 +61,13 @@ function startMatching(){
  $('fClose').onclick=()=>$('fHistory').close()
  const categories=['Usaha Baru Berdiri','Keluarga Baru Terbentuk','Anggota Keluarga Baru']
  const fields=t=>['Data Rekon Masuk','Data Rekon Belum Masuk','Match','Lewat Cacah Sensus','Pendatang Baru (Pindahan/In-mover)',categories[types.indexOf(t)],'PES Salah Cakup','Dicacah dengan benar pada Sensus','Sensus Salah Cakup']
+ const bases=['Jumlah Sampel','Data PES (Approved)','Data SE (Approved)']
+ const combined=t=>fields(t).slice(4,6).join(' atau ')
+ function columns(v,t){
+  const names=fields(t)
+  if(v.layout?.[t]?.merged)names.splice(4,2,combined(t))
+  return names
+ }
  let snapshots=[],report,path=[],loading=false
  const fmt=n=>n.toLocaleString('id-ID')
  const date=()=>$('finalDay').value
@@ -78,17 +85,21 @@ function startMatching(){
  async function upload(){
   const files=Array.from($('finalFiles').files)
   if(files.length!==3)throw Error('Pilih satu laporan Usaha, Keluarga dan Individu.')
-  const v={stage:'akhir'},ids=new Set()
+  const v={stage:'akhir',layout:{}},ids=new Set()
   for(const f of files){
    const [title,h,...rows]=await excel(f)
    const stamp=title?.[0].match(/matching akhir per (\d\d)-(\d\d)-(\d{4})/i)
-   const t=types.find((_,i)=>h?.includes(categories[i]+' (Jumlah)'))
+   const t=types.find((type,i)=>h?.includes(categories[i]+' (Jumlah)')||h?.includes(combined(type)+' (Jumlah)'))
    if(!stamp||!t||!rows.length||h[1]!=='Sub SLS')throw Error('Periksa format Matching Akhir di '+f.name)
    if(v[t])throw Error('Ada dua laporan '+t+'.')
    const day=stamp[3]+'-'+stamp[2]+'-'+stamp[1]
    if(v.day&&day!==v.day)throw Error('Tanggal ketiga laporan harus sama.')
    v.day=day
-   const cols=fields(t).flatMap(label=>['Jumlah','Presentase'].map(unit=>h.indexOf(label+' ('+unit+')')))
+   const extra=bases.map(x=>h.indexOf(x)),modern=extra.some(i=>i>=0)
+   const merged=h.includes(combined(t)+' (Jumlah)')
+   if(modern&&extra.includes(-1)||merged&&h.includes(fields(t)[4]+' (Jumlah)'))throw Error('Periksa kolom sampel dan kategori di '+f.name)
+   v.layout[t]={modern,merged}
+   const cols=columns(v,t).flatMap(label=>['Jumlah','Presentase'].map(unit=>h.indexOf(label+' ('+unit+')')))
    if(cols.includes(-1))throw Error('Kolom tidak lengkap di '+f.name)
    v[t]={}
    for(const row of rows){
@@ -97,6 +108,11 @@ function startMatching(){
     if(!id||v[t][id]||nums.some((n,i)=>!Number.isFinite(n)||n<0||(!(i%2)&&!Number.isSafeInteger(n))))throw Error('Periksa baris '+row[1]+' di '+f.name)
     ids.add(id)
     v[t][id]=[...nums,row[0]]
+    if(modern){
+     const values=extra.map(j=>row[j]?.trim()?Number(row[j]):NaN)
+     if(values.some(n=>!Number.isSafeInteger(n)||n<0)||values[0]!==nums[0]+nums[2])throw Error('Periksa jumlah sampel dan approved di '+row[1])
+     v[t][id].push(values)
+    }
    }
   }
   v.roster=Object.keys(vault.days).filter(d=>d<=v.day).sort().at(-1)
@@ -248,7 +264,7 @@ function startMatching(){
   })
  }
  function statusChart(type,groups){
-  const container=$('statusGroups'),labels=fields(type).slice(2)
+  const container=$('statusGroups'),labels=columns(report,type).slice(2)
   container.replaceChildren()
   const max=Math.max(0,...Object.values(groups).flatMap(g=>g.counts))
   $('statusScale').textContent=Object.keys(groups).length
@@ -263,6 +279,7 @@ function startMatching(){
    counts.forEach((n,i)=>{
     const line=document.createElement('div')
     line.className='statusLine'
+    line.dataset.category=labels[i].includes('Salah Cakup')?'error':i===1?'miss':i===2||labels[i]===categories[types.indexOf(type)]?'new':'ok'
     line.innerHTML='<span></span><div aria-hidden="true"><i></i></div><b></b>'
     line.firstChild.textContent=labels[i]
     line.querySelector('i').style.width=n?'max(1px, '+100*n/max+'%)':'0'
@@ -286,19 +303,21 @@ function startMatching(){
   path=[];wilayah(list)
   recap('fOps','Operator',groups,list,(cell,code)=>cell.textContent=code)
   const t=$('fKind').value,rows=[],byArea={}
+  const names=columns(report,t),baseFields=report.layout?.[t]?.modern?bases:[]
+  const offset=names.length*2
   for(const a of list){
    const r=report[t][a[0]]
    if(!r)continue
    const status=r[2]?'Belum selesai':r[0]?'Selesai':'Tanpa target'
    if($('fStatus').selectedIndex&&status!==$('fStatus').value)continue
-   const group=byArea[a[0].slice(0,4)]??={name:a[2],size:0,counts:Array(7).fill(0)}
+   const group=byArea[a[0].slice(0,4)]??={name:a[2],size:0,counts:Array(names.length-2).fill(0)}
    group.size++
-   for(let i=0;i<7;i++)group.counts[i]+=r[4+2*i]
-   rows.push([a[1],a[0],a[3]+' · '+a[4],status,...r.slice(0,18).map((x,i)=>i%2?x/100:x),r[18]])
+   for(let i=0;i<group.counts.length;i++)group.counts[i]+=r[4+2*i]
+   rows.push([a[1],a[0],a[3]+' · '+a[4],status,...(r[offset+1]||[]),...r.slice(0,offset).map((x,i)=>i%2?x/100:x),r[offset]])
   }
   statusChart(t,byArea)
-  const titles=['Operator','Kode Sub SLS','Desa / SLS','Status',...fields(t).flatMap(x=>[x,x+' %']),'Operator laporan']
-  const per=fields(t).map((_,i)=>5+i*2)
+  const titles=['Operator','Kode Sub SLS','Desa / SLS','Status',...baseFields,...names.flatMap(x=>[x,x+' %']),'Operator laporan']
+  const per=names.map((_,i)=>5+baseFields.length+i*2)
   table('fDetail',titles,rows.map(r=>r.map((x,i)=>per.includes(i)?(100*x).toLocaleString('id-ID',{maximumFractionDigits:2})+'%':x)))
   file('fDetail',[titles,...rows],per,t)
  }
@@ -336,22 +355,35 @@ function startMatching(){
  function finalDocument(name,days){
   const period=days.map(({day,v})=>({v,date:reportDate(day),assigned:v.a.filter(a=>inScope(a)&&a[1]===name).sort((a,b)=>a[0].localeCompare(b[0]))})).filter(x=>x.assigned.length)
   let body=paragraph('Lampiran 4. Laporan Matching Akhir per 3 Hari',25,true,'163E54','left',60)
+  const wide=period.some(({v})=>types.some(t=>v.layout?.[t]?.modern))
   body+=paragraph(name+'   |   '+period.map(x=>x.date).join(', ')+'   |   '+$('finalArea').selectedOptions[0].text,19,true,'176B68','left',110)
   for(const type of wordTypes){
    const rows=[]
+   const baseFields=period.some(({v})=>v.layout?.[type]?.modern)?bases:[]
+   const labels=fields(type)
+   const joined=period.some(({v})=>v.layout?.[type]?.merged)
+   const split=period.some(({v})=>!v.layout?.[type]?.merged)
+   if(joined)labels.splice(split?6:4,split?0:2,combined(type))
+   const widths=[1050,1760,...baseFields.map(()=>850),...labels.flatMap(()=>[535,835])]
    for(const {v,date,assigned} of period){
+    const source=columns(v,type)
     for(const [id] of assigned){
      const r=v[type][id]
      if(!r)continue
-     rows.push([date,id,...r.slice(0,18).map((x,i)=>i%2?x.toLocaleString('id-ID',{minimumFractionDigits:2,maximumFractionDigits:2})+'%':wordNum(x))])
+     const values=labels.flatMap(label=>{
+      const j=source.indexOf(label)*2
+      return j<0?['–','–']:[wordNum(r[j]),r[j+1].toLocaleString('id-ID',{minimumFractionDigits:2,maximumFractionDigits:2})+'%']
+     })
+     rows.push([date,id,...baseFields.map((_,i)=>r[source.length*2+1]?wordNum(r[source.length*2+1][i]):"–"),...values])
     }
    }
    body+=paragraph(type,22,true,'163E54','left',80,type!==wordTypes[0])
-   if(type==='Individu')body+=paragraph('Excel mencatat Anggota Keluarga Baru tanpa merinci jumlah individu yang baru lahir.',16,false,'486373','left',80)
-   if(!rows.length)rows.push(['–','Tanpa data',...Array(18).fill('–')])
-   body+=wordTable([1050,1760,...Array(9).fill([535,835]).flat()],['Tanggal','SubSLS',...fields(type)],2,rows)
+   if(joined)body+=paragraph('Kolom gabungan mengikuti laporan sumber. Tanda – berarti rincian tidak tersedia pada tanggal tersebut.',16,false,'486373','left',80)
+   else if(type==='Individu')body+=paragraph('Excel mencatat Anggota Keluarga Baru tanpa merinci jumlah individu yang baru lahir.',16,false,'486373','left',80)
+   if(!rows.length)rows.push(['–','Tanpa data',...Array(widths.length-2).fill('–')])
+   body+=wordTable(widths,['Tanggal','SubSLS',...baseFields,...labels],2+baseFields.length,rows)
   }
-  return wordFile(body)
+  return wordFile(body,wide)
  }
  $('downloadFinalWord').onclick=async()=>{
   const days=selectedDays(),who=$('finalWho').value

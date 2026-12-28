@@ -29,6 +29,12 @@ const glossary=(()=>{
  add('Sudah clerical, belum disetujui|Sudah clerical, belum disetujui (O)|Menunggu review','Operator sudah menyelesaikan pemeriksaan, tetapi hasilnya masih menunggu persetujuan. Muatan kolom O termasuk dalam jumlah selesai clerical.','Laporan Excel Clerical')
  add('Approved','Hasil pemeriksaan yang sudah disetujui.','Laporan Excel Clerical')
  add('Rejected','Hasil pemeriksaan yang ditolak saat peninjauan.','Laporan Excel Clerical')
+ add('Jumlah Sampel','Jumlah kasus rekonsiliasi untuk Sub SLS ini, sama dengan jumlah rekon masuk dan belum masuk.',excel)
+ add('Data PES (Approved)','Jumlah data PES yang telah disetujui untuk jenis pekerjaan dan Sub SLS ini.',excel)
+ add('Data SE (Approved)','Jumlah data Sensus Ekonomi yang telah disetujui untuk jenis pekerjaan dan Sub SLS ini.',excel)
+ for(const unit of ['Anggota Keluarga Baru','Keluarga Baru Terbentuk']){
+  add('Pendatang Baru (Pindahan/In-mover) atau '+unit,'Laporan menggabungkan pendatang baru dan '+unit.toLowerCase()+' dalam satu angka. Jumlah masing-masing tidak tersedia secara terpisah.',excel)
+ }
  const dialog=document.createElement('dialog')
  dialog.id='termDialog'
  dialog.setAttribute('aria-labelledby','termHeading')
