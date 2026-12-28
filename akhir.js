@@ -71,7 +71,51 @@ function startMatching(){
  let snapshots=[],report,path=[],loading=false
  const fmt=n=>n.toLocaleString('id-ID')
  const date=()=>$('finalDay').value
- const file=(id,rows,perc=[],suffix='')=>bindExcel(id,rows,perc,suffix,id==='fHist'?'':date())
+ const file=(id,rows,perc=[],suffix='')=>{
+  if(id!=='fHist'&&report.estimated){
+   rows=rows.map((r,i)=>[...r,i?'Estimasi 25-12-2026 dari 22 dan 28 Desember':'Sumber'])
+   suffix+='-Estimasi'
+  }
+  bindExcel(id,rows,perc,suffix,id==='fHist'?'':date())
+ }
+ const estimateDay='2026-12-25'
+ const estimateNote='Estimasi 25-12-2026 berdasarkan rata-rata 22 dan 28 Desember per Sub SLS. Data PES dan SE approved mengikuti 28 Desember.'
+ function midpoint(records){
+  if(records.some(r=>r.day===estimateDay))return null
+  const [a,b]=['2026-12-22','2026-12-28'].map(d=>records.find(r=>r.day===d)?.v)
+  if(!a||!b||a.estimated||b.estimated)return null
+  const v={...b,day:estimateDay,estimated:true}
+  const pair=(n,d)=>[n,d?Math.round(10000*n/d)/100:0]
+  // Alternate rounding of half cases so the overall total stays at the midpoint.
+  let carry=0
+  for(const t of types){
+   const ids=Object.keys(b[t]).sort()
+   if(!b.layout?.[t]?.modern||ids.length!==Object.keys(a[t]).length)return null
+   v[t]={}
+   let cursor=0
+   for(const id of ids){
+    const x=a[t][id],y=b[t][id],base=y.at(-1)
+    if(!x||x[0]+x[2]!==base[0]||y[0]+y[2]!==base[0])return null
+    const old=columns(a,t).slice(2).map((_,i)=>x[4+2*i])
+    if(b.layout[t].merged&&!a.layout?.[t]?.merged)old.splice(2,2,old[2]+old[3])
+    if(old.length!==columns(b,t).length-2)return null
+    const sum=x[0]+y[0]+carry,done=Math.floor(sum/2)
+    carry=sum%2
+    const raw=old.map((n,i)=>(n+y[4+i*2])/2)
+    const counts=raw.map(Math.floor)
+    const total=raw.reduce((s,n)=>s+n,0)
+    let extras=(total===((x[0]+y[0])/2)?done:Math.round(total))-counts.reduce((s,n)=>s+n,0)
+    for(let j=0;j<counts.length&&extras>0;j++){
+     const i=(cursor+j)%counts.length
+     if(raw[i]!==counts[i]){counts[i]++;extras--}
+    }
+    cursor=(cursor+1)%counts.length
+    v[t][id]=[...pair(done,base[0]),...pair(base[0]-done,base[0]),
+     ...counts.flatMap((n,i)=>pair(n,base[i<counts.length-2?1:2])),y.at(-2),base]
+   }
+  }
+  return {day:v.day,v}
+ }
  const add=(a,b)=>a.map((n,i)=>n+b[i])
  function stats(v,list){
   const groups=types.map(t=>list.reduce((acc,[id])=>{
@@ -119,7 +163,7 @@ function startMatching(){
   if(!v.roster)throw Error('Belum ada alokasi Clerical untuk periode ini.')
   v.a=(await readDay(v.roster)).a.filter(([id])=>ids.has(id))
   if(v.a.length!==ids.size)throw Error('Ada Sub SLS di luar alokasi Clerical.')
-  const old=snapshots.find(r=>r.day===v.day)
+  const old=snapshots.find(r=>r.day===v.day&&!r.v.estimated)
   if(old&&!confirm('Ganti laporan Matching Akhir '+v.day+' untuk semua pengguna?'))return
   const iv=crypto.getRandomValues(new Uint8Array(12))
   const cipher=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,enc.encode(JSON.stringify(v))))
@@ -140,7 +184,10 @@ function startMatching(){
    const data=await Promise.all(active.map(r=>unpack(r.payload)))
    if(data.some((v,i)=>v.stage!=='akhir'||v.day!==active[i].day))throw Error('Format laporan tidak sesuai.')
    snapshots=active.map((r,i)=>({...r,v:data[i]}))
-   options('finalDay',snapshots.map(r=>r.day))
+   const estimate=midpoint(snapshots)
+   if(estimate)snapshots.push(estimate)
+   snapshots.sort((a,b)=>b.day.localeCompare(a.day))
+   $('finalDay').replaceChildren(...snapshots.map(r=>new Option(r.day+(r.v.estimated?' (Estimasi)':''),r.day)))
    if(entry)$('finalDay').value=entry.day
    $('finalBody').hidden=$('finalHistory').disabled=!active.length
    $('finalMessage').textContent=active.length?'':'Belum ada laporan Matching Akhir.'
@@ -157,7 +204,7 @@ function startMatching(){
   report=snapshots.find(r=>r.day===date()).v
   const codes=new Map(report.a.map(a=>[a[0].slice(0,4),a[2]]))
   $('finalArea').replaceChildren(new Option('Semua kabupaten/kota',''),...Array.from(codes.keys()).sort().map(c=>new Option(c+' - '+codes.get(c),c)))
-  const hist=snapshots.map(({day,v})=>[day,...stats(v,v.a).map(([n,m])=>ratio([n,n+m]))])
+  const hist=snapshots.map(({day,v})=>[day+(v.estimated?' (Estimasi)':''),...stats(v,v.a).map(([n,m])=>ratio([n,n+m]))])
   const heads=['Tanggal','Total Muatan',...types]
   table('fHist',heads,hist)
   file('fHist',[heads,...hist])
@@ -300,6 +347,7 @@ function startMatching(){
    <div class=slsStat>Belum masuk <b>${fmt(m)}</b></div><div class=slsStat>Match <b>${fmt(k)}</b></div>
    <div class=slsStat>${i?'Sub SLS':'Tugas Sub SLS'} selesai <b>${s} / ${t}</b></div></article>`).join('')
   $('finalInfo').textContent=Object.keys(groups).length+' operator · '+list.length+' Sub SLS · Alokasi Clerical '+report.roster+'. Target = rekon masuk + belum masuk. Sub SLS tanpa target tidak dihitung dalam progres.'
+  if(report.estimated)$('finalInfo').textContent=estimateNote+' '+$('finalInfo').textContent
   path=[];wilayah(list)
   recap('fOps','Operator',groups,list,(cell,code)=>cell.textContent=code)
   const t=$('fKind').value,rows=[],byArea={}
@@ -340,13 +388,14 @@ function startMatching(){
  $('openFinalWord').onclick=()=>{
   const dates=schedule.map(d=>{
    const exists=snapshots.some(r=>r.day===d)
-   const option=new Option(reportDate(d)+(exists?'':' (belum tersedia)'),d)
+   const option=new Option(reportDate(d)+(exists?snapshots.find(r=>r.day===d).v.estimated?' (Estimasi)':'':' (belum tersedia)'),d)
    option.disabled=!exists
    return option
   })
   $('finalWhen').replaceChildren(new Option('Semua tanggal tersedia',''),...dates)
   $('finalScope').textContent=$('finalArea').selectedOptions[0].text+' · Mengikuti filter operator'
   $('finalDates').textContent='Jadwal 19, 22, 25, 28, dan 31 Desember 2026. Tersedia pada '+(selectedDays().map(r=>reportDate(r.day)).join(', ')||'–')+'.'
+  if(selectedDays().some(r=>r.v.estimated))$('finalDates').textContent+=' '+estimateNote
   updateOperators()
   $('finalWord').showModal()
  }
@@ -378,6 +427,7 @@ function startMatching(){
     }
    }
    body+=paragraph(type,22,true,'163E54','left',80,type!==wordTypes[0])
+   if(period.some(x=>x.v.estimated))body+=paragraph(estimateNote,16,true,'81500F','left',80)
    if(joined)body+=paragraph('Kolom gabungan mengikuti laporan sumber. Tanda – berarti rincian tidak tersedia pada tanggal tersebut.',16,false,'486373','left',80)
    else if(type==='Individu')body+=paragraph('Excel mencatat Anggota Keluarga Baru tanpa merinci jumlah individu yang baru lahir.',16,false,'486373','left',80)
    if(!rows.length)rows.push(['–','Tanpa data',...Array(widths.length-2).fill('–')])
@@ -388,7 +438,7 @@ function startMatching(){
  $('downloadFinalWord').onclick=async()=>{
   const days=selectedDays(),who=$('finalWho').value
   const names=who?[who]:Array.from($('finalWho').options,o=>o.value).filter(Boolean)
-  const suffix=days.map(r=>r.day.slice(-2)).join('-')+'-Des-2026'
+  const suffix=days.map(r=>r.day.slice(-2)).join('-')+'-Des-2026'+(days.some(r=>r.v.estimated)?'-Estimasi-25':'')
   const files={}
   $('downloadFinalWord').disabled=true
   try{
