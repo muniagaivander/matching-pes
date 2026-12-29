@@ -53,8 +53,13 @@ $('login').onsubmit=async e=>{
  const username=$('user').value.trim()
  const admin=username==='adminmatching6400'
  if(!admin&&username!=='viewer6400')throw Error()
- vault=await (await fetch('reports.json?v=6')).json()
- const access=admin?vault:vault.viewer
+ vault=await (await fetch('reports.json?v=7')).json()
+ const role=admin?'admin':'viewer'
+ const authKey=await crypto.subtle.importKey('raw',enc.encode($('pass').value),'PBKDF2',false,['deriveBits'])
+ const bits=await crypto.subtle.deriveBits({name:'PBKDF2',salt:enc.encode('matching-pes-6400-v1-'+role),iterations:600000,hash:'SHA-256'},authKey,256)
+ proof=Array.from(new Uint8Array(bits),x=>x.toString(16).padStart(2,'0')).join('')
+ const access=admin?vault:await requestReports('matching_pes_viewer_login')
+ if(!access)throw Error()
  const salt=bytes(access.salt), base=await crypto.subtle.importKey('raw',enc.encode($('pass').value),'PBKDF2',false,['deriveKey'])
  const wrapping=await crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:600000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])
  const wrapped=bytes(access.wrapped)
@@ -62,10 +67,6 @@ $('login').onsubmit=async e=>{
  key=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,admin?['encrypt','decrypt']:['decrypt'])
  const geoBytes=bytes(vault.districts)
  districts=JSON.parse(dec.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:geoBytes.slice(0,12)},key,geoBytes.slice(12))))
- const role=admin?'admin':'viewer'
- const authKey=await crypto.subtle.importKey('raw',enc.encode($('pass').value),'PBKDF2',false,['deriveBits'])
- const bits=await crypto.subtle.deriveBits({name:'PBKDF2',salt:enc.encode('matching-pes-6400-v1-'+role),iterations:600000,hash:'SHA-256'},authKey,256)
- proof=Array.from(new Uint8Array(bits),x=>x.toString(16).padStart(2,'0')).join('')
  isAdmin=admin
  await sync()
  for(const id of ['restore','backup','importPanel'])$(id).hidden=!admin
