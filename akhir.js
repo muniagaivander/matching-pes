@@ -124,8 +124,8 @@ function startMatching(){
    const r=v[t][id]
    if(!r)return acc
    const [done,,left,,match]=r
-   return add(acc,[done,left,match,Number(done>0&&!left),Number(done+left>0),separate(v)?r[6]:0])
-  },[0,0,0,0,0,0]))
+   return add(acc,[done,left,match,Number(done>0&&!left),Number(done+left>0),separate(v)?r[6]:0,separate(v)&&v.layout[t].modern?r.at(-1)[1]:0])
+  },[0,0,0,0,0,0,0]))
   return [groups.reduce(add),...groups]
  }
  async function upload(){
@@ -349,14 +349,15 @@ function startMatching(){
   if(!report)return
   const list=report.a.filter(a=>a[0].startsWith($('finalArea').value)&&a[1].toLowerCase().includes($('finalSearch').value.trim().toLowerCase()))
   const groups=Object.groupBy(list,a=>a[1])
-  $('finalCards').innerHTML=stats(report,list).map(([n,m,k,s,t,rl],i)=>`
+  $('finalCards').innerHTML=stats(report,list).map(([n,m,k,s,t,rl,approved],i)=>`
    <article class="${i?'':'hero'}"><b>${types[i-1]||'Semua pekerjaan'}</b><strong>${pct([n,n+m])}</strong>
    <div class=units>${fmt(n)} / ${fmt(n+m)}</div><div>Data rekon masuk</div>
    <progress value="${n}" max="${n+m||1}"></progress>
-   <div class=slsStat>Belum masuk <b>${fmt(m)}</b></div><div class=slsStat>${separate(report)?'Match Clerical':'Match'} <b>${fmt(k)}</b></div>
-   ${separate(report)?`<div class=slsStat>Match RL <b>${fmt(rl)}</b></div>`:''}
+   <div class=slsStat>Belum masuk <b>${fmt(m)}</b></div><div class=slsStat>${separate(report)?'Match Clerical':'Match'} <b>${fmt(k)}${separate(report)?' ('+wordPct(k,approved)+')':''}</b></div>
+   ${separate(report)?`<div class=slsStat>Match RL <b>${fmt(rl)} (${wordPct(rl,approved)})</b></div>`:''}
    <div class=slsStat>${i?'Sub SLS':'Tugas Sub SLS'} selesai <b>${s} / ${t}</b></div></article>`).join('')
   $('finalInfo').textContent=Object.keys(groups).length+' operator · '+list.length+' Sub SLS · Alokasi Clerical '+report.roster+'. Target = rekon masuk + belum masuk. Sub SLS tanpa target tidak dihitung dalam progres.'
+  if(separate(report))$('finalInfo').textContent+=' Persentase Match Clerical dan Match RL dihitung dari Data PES (Approved).'
   if(report.estimated)$('finalInfo').textContent=estimateNote+' '+$('finalInfo').textContent
   path=[];wilayah(list)
   recap('fOps','Operator',groups,list,(cell,code)=>cell.textContent=code)
