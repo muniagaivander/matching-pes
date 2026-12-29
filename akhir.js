@@ -66,6 +66,7 @@ function startMatching(){
  function columns(v,t){
   const names=fields(t)
   if(v.layout?.[t]?.merged)names.splice(4,2,combined(t))
+  if(v.layout?.[t]?.splitMatch)names.splice(2,1,"Match Clerical","Match RL")
   return names
  }
  let snapshots=[],report,path=[],loading=false
@@ -117,13 +118,14 @@ function startMatching(){
   return {day:v.day,v}
  }
  const add=(a,b)=>a.map((n,i)=>n+b[i])
+ const separate=v=>!!v.layout?.Usaha?.splitMatch
  function stats(v,list){
   const groups=types.map(t=>list.reduce((acc,[id])=>{
    const r=v[t][id]
    if(!r)return acc
    const [done,,left,,match]=r
-   return add(acc,[done,left,match,Number(done>0&&!left),Number(done+left>0)])
-  },[0,0,0,0,0]))
+   return add(acc,[done,left,match,Number(done>0&&!left),Number(done+left>0),separate(v)?r[6]:0])
+  },[0,0,0,0,0,0]))
   return [groups.reduce(add),...groups]
  }
  async function upload(){
@@ -142,7 +144,10 @@ function startMatching(){
    const extra=bases.map(x=>h.indexOf(x)),modern=extra.some(i=>i>=0)
    const merged=h.includes(combined(t)+' (Jumlah)')
    if(modern&&extra.includes(-1)||merged&&h.includes(fields(t)[4]+' (Jumlah)'))throw Error('Periksa kolom sampel dan kategori di '+f.name)
-   v.layout[t]={modern,merged}
+   const splitMatch=h.includes('Match Clerical (Jumlah)')
+   if(splitMatch!==h.includes('Match RL (Jumlah)')||splitMatch&&h.includes('Match (Jumlah)'))throw Error('Periksa kolom Match di '+f.name)
+   if(Object.values(v.layout).some(x=>x.splitMatch!==splitMatch))throw Error('Ketiga laporan harus menggunakan format Match yang sama.')
+   v.layout[t]={modern,merged,splitMatch}
    const cols=columns(v,t).flatMap(label=>['Jumlah','Presentase'].map(unit=>h.indexOf(label+' ('+unit+')')))
    if(cols.includes(-1))throw Error('Kolom tidak lengkap di '+f.name)
    v[t]={}
@@ -217,9 +222,11 @@ function startMatching(){
   }
   th(top,label).rowSpan=2
   const titles=[label,'Kode'],perc=[]
+  const metrics=['Target','Rekon masuk','Belum masuk',...(separate(report)?['Match Clerical','Match RL']:['Match'])]
+  el.classList.toggle('splitMatch',separate(report))
   for(const group of ['Total Muatan',...types]){
-   th(top,group).colSpan=4
-   for(const field of ['Target','Rekon masuk','Belum masuk','Match']){
+   th(top,group).colSpan=metrics.length
+   for(const field of metrics){
     th(bottom,field);titles.push(group+' - '+field)
     if(field==='Rekon masuk'){perc.push(titles.length);titles.push(group+' - Progres %')}
    }
@@ -231,9 +238,10 @@ function startMatching(){
    const name=code===null?'Total':describe(first,code,subset[0])
    if(code===null)first.textContent=name
    const line=[name,id==='fOps'?'':code||'']
-   for(const [n,m,k] of stats(report,subset)){
-    line.push(n+m,n,n+m?n/(n+m):null,m,k)
-    for(const [i,value] of [n+m,n,m,k].entries()){
+   for(const [n,m,k,,,rl] of stats(report,subset)){
+    const matches=separate(report)?[k,rl]:[k]
+    line.push(n+m,n,n+m?n/(n+m):null,m,...matches)
+    for(const [i,value] of [n+m,n,m,...matches].entries()){
      const cell=tr.insertCell()
      cell.textContent=fmt(value)
      if(i===1)hint(cell,pct([n,n+m]))
@@ -327,7 +335,7 @@ function startMatching(){
    counts.forEach((n,i)=>{
     const line=document.createElement('div')
     line.className='statusLine'
-    line.dataset.category=labels[i].includes('Salah Cakup')?'error':i===1?'miss':i===2||labels[i]===categories[types.indexOf(type)]?'new':'ok'
+    line.dataset.category=labels[i].includes('Salah Cakup')?'error':labels[i]==='Lewat Cacah Sensus'?'miss':labels[i].startsWith('Pendatang Baru')||labels[i]===categories[types.indexOf(type)]?'new':'ok'
     line.innerHTML='<span></span><div aria-hidden="true"><i></i></div><b></b>'
     line.firstChild.textContent=labels[i]
     line.querySelector('i').style.width=n?'max(1px, '+100*n/max+'%)':'0'
@@ -341,11 +349,12 @@ function startMatching(){
   if(!report)return
   const list=report.a.filter(a=>a[0].startsWith($('finalArea').value)&&a[1].toLowerCase().includes($('finalSearch').value.trim().toLowerCase()))
   const groups=Object.groupBy(list,a=>a[1])
-  $('finalCards').innerHTML=stats(report,list).map(([n,m,k,s,t],i)=>`
+  $('finalCards').innerHTML=stats(report,list).map(([n,m,k,s,t,rl],i)=>`
    <article class="${i?'':'hero'}"><b>${types[i-1]||'Semua pekerjaan'}</b><strong>${pct([n,n+m])}</strong>
    <div class=units>${fmt(n)} / ${fmt(n+m)}</div><div>Data rekon masuk</div>
    <progress value="${n}" max="${n+m||1}"></progress>
-   <div class=slsStat>Belum masuk <b>${fmt(m)}</b></div><div class=slsStat>Match <b>${fmt(k)}</b></div>
+   <div class=slsStat>Belum masuk <b>${fmt(m)}</b></div><div class=slsStat>${separate(report)?'Match Clerical':'Match'} <b>${fmt(k)}</b></div>
+   ${separate(report)?`<div class=slsStat>Match RL <b>${fmt(rl)}</b></div>`:''}
    <div class=slsStat>${i?'Sub SLS':'Tugas Sub SLS'} selesai <b>${s} / ${t}</b></div></article>`).join('')
   $('finalInfo').textContent=Object.keys(groups).length+' operator · '+list.length+' Sub SLS · Alokasi Clerical '+report.roster+'. Target = rekon masuk + belum masuk. Sub SLS tanpa target tidak dihitung dalam progres.'
   if(report.estimated)$('finalInfo').textContent=estimateNote+' '+$('finalInfo').textContent
@@ -414,6 +423,10 @@ function startMatching(){
    const joined=period.some(({v})=>v.layout?.[type]?.merged)
    const split=period.some(({v})=>!v.layout?.[type]?.merged)
    if(joined)labels.splice(split?6:4,split?0:2,combined(type))
+   if(period.some(({v})=>separate(v))){
+    const mixed=period.some(({v})=>!separate(v))
+    labels.splice(mixed?3:2,mixed?0:1,'Match Clerical','Match RL')
+   }
    const widths=[1050,1760,...baseFields.map(()=>850),...labels.flatMap(()=>[535,835])]
    for(const {v,date,assigned} of period){
     const source=columns(v,type)

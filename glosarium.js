@@ -29,6 +29,8 @@ const glossary=(()=>{
  add('Sudah clerical, belum disetujui|Sudah clerical, belum disetujui (O)|Menunggu review','Operator sudah menyelesaikan pemeriksaan, tetapi hasilnya masih menunggu persetujuan. Muatan kolom O termasuk dalam jumlah selesai clerical.','Laporan Excel Clerical')
  add('Approved','Hasil pemeriksaan yang sudah disetujui.','Laporan Excel Clerical')
  add('Rejected','Hasil pemeriksaan yang ditolak saat peninjauan.','Laporan Excel Clerical')
+ add('Match Clerical','Unit SE dan PES yang dinyatakan cocok pada tahap pemeriksaan clerical. Jumlahnya terpisah dari hasil rekonsiliasi lapangan.',excel)
+ add('Match RL','Unit SE dan PES yang dinyatakan cocok melalui rekonsiliasi lapangan (RL). Rekon masuk juga mencakup hasil lain selain Match RL.',excel)
  add('Jumlah Sampel','Jumlah kasus rekonsiliasi untuk Sub SLS ini, sama dengan jumlah rekon masuk dan belum masuk.',excel)
  add('Data PES (Approved)','Jumlah data PES yang telah disetujui untuk jenis pekerjaan dan Sub SLS ini.',excel)
  add('Data SE (Approved)','Jumlah data Sensus Ekonomi yang telah disetujui untuk jenis pekerjaan dan Sub SLS ini.',excel)

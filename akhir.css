@@ -6,7 +6,7 @@
 #akhir .recap thead tr:first-child th{height:36px;white-space:nowrap}
 #akhir .recap thead tr:first-child th:nth-child(even){background:#096c63}
 #akhir .recap thead tr+tr th{top:36px;background:#eef4f7;color:#143c54;min-width:60px;max-width:95px;line-height:1.25;white-space:normal;text-align:center}
-#akhir .recap td:nth-child(4n+2){border-left:2px solid #dbe6eb}
+#akhir .recap table:not(.splitMatch) td:nth-child(4n+2),#akhir .recap table.splitMatch td:nth-child(5n+2){border-left:2px solid #dbe6eb}
 #akhir .recap tbody tr:last-child td{background:#def3ee;font-weight:700}
 #akhir td small{display:block;color:#597382;letter-spacing:0;font-weight:400;font-size:12px}
 #akhir td button{padding:4px 0;color:#087567;background:none;text-align:left}
@@ -21,7 +21,7 @@
 #akhir table{font-variant-numeric:tabular-nums}
 #akhir .recap td{font-weight:600}
 #akhir .recap thead tr+tr th{font-size:12px;padding:6px 4px}
-#akhir .recap thead tr+tr th:nth-child(4n+1){border-left:2px solid #dbe6eb}
+#akhir .recap table:not(.splitMatch) thead tr+tr th:nth-child(4n+1),#akhir .recap table.splitMatch thead tr+tr th:nth-child(5n+1){border-left:2px solid #dbe6eb}
 #akhir .recap thead tr:first-child th{font-size:14px;padding:0 7px}
 #akhir .scroll{border-radius:10px;border:1px solid #dbe6eb}
 #akhir td button:hover{text-decoration:underline}
