@@ -72,17 +72,19 @@
 button.rekonBar:hover,button.rekonBar:focus-visible{background:#eff9f7}
 button.rekonBar::after{content:"›";color:#087567;font-size:21px;line-height:1}
 .barName{font-weight:700;overflow-wrap:anywhere}
-.barLine{display:grid;grid-template-columns:64px minmax(0,1fr) 54px 106px;gap:10px;align-items:center;line-height:17px;font-size:12px;font-weight:500;color:#435f71}
+.barLine{display:grid;grid-template-columns:64px minmax(0,1fr) 54px 58px 106px;gap:10px;align-items:center;line-height:17px;font-size:12px;font-weight:500;color:#435f71}
 .barTrack,.barTrack span{display:block;height:6px;border-radius:5px;background:#dfe9ef}
 .barTrack span{background:#078577}
 .barLine strong,.barCount{text-align:right;font-size:12px}
+.barLeft{color:#bd2828;text-align:right;white-space:nowrap;font-weight:700}
+.barLeft.complete{color:#087549}
 .barLine:last-child{color:#143c54;font-weight:750}
 .barLine:last-child .barTrack span{background:#143c54}
 .barLegend span:first-child::before{background:linear-gradient(90deg,#078577 50%,#143c54 50%)}
 @media(max-width:700px){
  .rekonBar{grid-template-columns:1fr 12px;gap:3px;padding:7px 0}
  .barSet{grid-row:2;grid-column:1/-1}
- .barLine{grid-template-columns:55px minmax(0,1fr) 45px 88px;gap:4px;line-height:18px}
+ .barLine{grid-template-columns:55px minmax(0,1fr) 45px 48px 88px;gap:4px;line-height:18px}
  .barLine,.barLine strong,.barCount{font-size:11px}
  button.rekonBar::after{grid-column:2;grid-row:1}
  #chartHint{margin:0;width:100%}

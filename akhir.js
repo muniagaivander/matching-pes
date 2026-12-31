@@ -293,10 +293,14 @@ function startMatching(){
    for(const [i,[done,left]] of [...parts,total].entries()){
     const target=done+left,line=document.createElement('span')
     line.className='barLine'
-    line.innerHTML='<span></span><span class=barTrack aria-hidden=true><span></span></span><strong></strong><span class=barCount></span>'
+    line.innerHTML='<span></span><span class=barTrack aria-hidden=true><span></span></span><strong></strong><span class=barLeft></span><span class=barCount></span>'
     line.firstChild.textContent=labels[i]
     line.querySelector('.barTrack span').style.width=(target?100*done/target:0)+'%'
     line.querySelector('strong').textContent=pct([done,target])
+    const remaining=line.querySelector('.barLeft')
+    remaining.textContent=left?'(−'+fmt(left)+')':'(0)'
+    remaining.classList.toggle('complete',left===0)
+    remaining.setAttribute('aria-label','Sisa '+fmt(left))
     line.lastChild.textContent=target?fmt(done)+' / '+fmt(target):'Tanpa target'
     line.title=code+' · '+labels[i]+' · '+fmt(left)+' belum masuk'
     row.lastChild.append(line)
