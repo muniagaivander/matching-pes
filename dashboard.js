@@ -214,7 +214,8 @@ async function excel(file){
  const r=[]
  for(const c of row.querySelectorAll('c')){
  const col=c.getAttribute('r').match(/^[A-Z]+/)[0]
- if(col.length===1)r[col.charCodeAt(0)-65]=c.getAttribute('t')==='s'?strings[+c.textContent]:c.textContent
+ const index=Array.from(col).reduce((n,ch)=>26*n+ch.charCodeAt(0)-64,0)-1
+ if(index<16384)r[index]=c.getAttribute('t')==='s'?strings[+c.textContent]:c.textContent
  }
  return r
  }).filter(r=>r[0])

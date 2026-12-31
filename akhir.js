@@ -67,6 +67,7 @@ function startMatching(){
   const names=fields(t)
   if(v.layout?.[t]?.merged)names.splice(4,2,combined(t))
   if(v.layout?.[t]?.splitMatch)names.splice(2,1,"Match Clerical","Match RL")
+  if(v.layout?.[t]?.outMover)names.push('Out-mover')
   return names
  }
  let snapshots=[],report,path=[],loading=false
@@ -136,7 +137,8 @@ function startMatching(){
    const [title,h,...rows]=await excel(f)
    const stamp=title?.[0].match(/matching akhir per (\d\d)-(\d\d)-(\d{4})/i)
    const t=types.find((type,i)=>h?.includes(categories[i]+' (Jumlah)')||h?.includes(combined(type)+' (Jumlah)'))
-   if(!stamp||!t||!rows.length||h[1]!=='Sub SLS')throw Error('Periksa format Matching Akhir di '+f.name)
+   const sub=h?.indexOf('Sub SLS'),operator=h?.indexOf('Operator')
+   if(!stamp||!t||!rows.length||sub<0||operator<0)throw Error('Periksa format Matching Akhir di '+f.name)
    if(v[t])throw Error('Ada dua laporan '+t+'.')
    const day=stamp[3]+'-'+stamp[2]+'-'+stamp[1]
    if(v.day&&day!==v.day)throw Error('Tanggal ketiga laporan harus sama.')
@@ -147,19 +149,21 @@ function startMatching(){
    const splitMatch=h.includes('Match Clerical (Jumlah)')
    if(splitMatch!==h.includes('Match RL (Jumlah)')||splitMatch&&h.includes('Match (Jumlah)'))throw Error('Periksa kolom Match di '+f.name)
    if(Object.values(v.layout).some(x=>x.splitMatch!==splitMatch))throw Error('Ketiga laporan harus menggunakan format Match yang sama.')
-   v.layout[t]={modern,merged,splitMatch}
+   const outMover=h.includes('Out-mover (Jumlah)')
+   if(outMover!==h.includes('Out-mover (Presentase)'))throw Error('Kolom Out-mover tidak lengkap di '+f.name)
+   v.layout[t]={modern,merged,splitMatch,outMover}
    const cols=columns(v,t).flatMap(label=>['Jumlah','Presentase'].map(unit=>h.indexOf(label+' ('+unit+')')))
    if(cols.includes(-1))throw Error('Kolom tidak lengkap di '+f.name)
    v[t]={}
    for(const row of rows){
-    const id=row[1]?.match(/\[(\d{16})\]/)?.[1]
+    const id=row[sub]?.match(/\[(\d{16})\]/)?.[1]
     const nums=cols.map(j=>row[j]?.trim()?Number(row[j]):NaN)
-    if(!id||v[t][id]||nums.some((n,i)=>!Number.isFinite(n)||n<0||(!(i%2)&&!Number.isSafeInteger(n))))throw Error('Periksa baris '+row[1]+' di '+f.name)
+    if(!id||v[t][id]||nums.some((n,i)=>!Number.isFinite(n)||n<0||(!(i%2)&&!Number.isSafeInteger(n))))throw Error('Periksa baris '+row[sub]+' di '+f.name)
     ids.add(id)
-    v[t][id]=[...nums,row[0]]
+    v[t][id]=[...nums,row[operator]]
     if(modern){
      const values=extra.map(j=>row[j]?.trim()?Number(row[j]):NaN)
-     if(values.some(n=>!Number.isSafeInteger(n)||n<0)||values[0]!==nums[0]+nums[2])throw Error('Periksa jumlah sampel dan approved di '+row[1])
+     if(values.some(n=>!Number.isSafeInteger(n)||n<0)||values[0]!==nums[0]+nums[2])throw Error('Periksa jumlah sampel dan approved di '+row[sub])
      v[t][id].push(values)
     }
    }
@@ -432,7 +436,8 @@ function startMatching(){
     const mixed=period.some(({v})=>!separate(v))
     labels.splice(mixed?3:2,mixed?0:1,'Match Clerical','Match RL')
    }
-   const widths=[1050,1760,...baseFields.map(()=>850),...labels.flatMap(()=>[535,835])]
+   if(period.some(({v})=>v.layout?.[type]?.outMover))labels.push('Out-mover')
+   const widths=[1050,1760,...baseFields.map(()=>850),...labels.flatMap(()=>labels.length>12?[510,775]:[535,835])]
    for(const {v,date,assigned} of period){
     const source=columns(v,type)
     for(const [id] of assigned){

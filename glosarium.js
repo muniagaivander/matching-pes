@@ -1,5 +1,6 @@
 const glossary=(()=>{
  const terms=new Map()
+ add('Out-mover','Usaha, keluarga, atau individu yang tercatat saat SE tetapi sudah pindah dari SLS/SubSLS tersebut saat kunjungan PES.')
  function add(labels,meaning,source='Pedoman Matching • Buku 5, bagian 3.7, hlm. 56–57'){
   const names=labels.split('|')
   const entry={title:names[0],meaning,source}
